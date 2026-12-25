@@ -20,7 +20,7 @@ npm test
 
 ## Deploy on Render
 
-`render.yaml` configures a free Node web service. In Render, create a new Blueprint and select this repository; Render reads the Blueprint and deploys the app. The included `server.js` serves the static app and honors Render's `PORT`. The UI is self-contained; fonts load from Google Fonts, with system-font fallback.
+The repository-root `render.yaml` configures a free Node web service with this folder as its root. In Render, create a new Blueprint and select this repository; Render reads the Blueprint and deploys the app. The included `server.js` serves the static app and honors Render's `PORT`. The UI is self-contained; fonts load from Google Fonts, with system-font fallback.
 
 ## Scope
 
