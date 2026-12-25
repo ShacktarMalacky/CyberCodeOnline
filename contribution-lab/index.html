@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Valida y visualiza aportes de cuartos de CyberCode Online antes de abrir un pull request.">
+  <meta name="description" content="Revisa aportes de dungeons y notas de lore para CyberCode Online antes de abrir un pull request.">
   <meta name="theme-color" content="#090d17">
   <title>CCO Contribution Lab</title>
   <link rel="stylesheet" href="/styles.css">
@@ -16,11 +16,16 @@
   <main class="shell">
     <section class="intro">
       <p class="eyebrow"><span class="pulse"></span> HERRAMIENTA DE LA COMUNIDAD</p>
-      <h1>Prueba tu dungeon.<br><span>Antes del pull request.</span></h1>
-      <p class="intro-copy">Pega o carga el JSON de un cuarto. Revisamos el formato, las paredes, las puertas, la conectividad y duplicados, sin enviar tu contenido a ningún servidor.</p>
+      <h1>Prepara tu aporte.<br><span>Antes del pull request.</span></h1>
+      <p class="intro-copy">Revisa mapas de dungeon o notas de lore con herramientas locales. Tu contenido no se envía a ningún servidor.</p>
     </section>
 
-    <section class="workspace" aria-label="Validador de cuartos">
+    <nav class="tool-tabs" aria-label="Tipo de aporte">
+      <button class="tool-tab is-active" id="tab-dungeons" type="button" aria-selected="true">Dungeons</button>
+      <button class="tool-tab" id="tab-lore" type="button" aria-selected="false">Notas de lore</button>
+    </nav>
+
+    <section class="workspace" id="dungeon-workspace" aria-label="Validador de cuartos">
       <div class="input-panel panel">
         <div class="panel-heading">
           <div><span class="step">01</span><h2>Tu aporte</h2></div>
@@ -48,8 +53,27 @@
       </div>
     </section>
 
-    <section class="rules" aria-label="Qué valida"><div class="rules-title"><span class="step">CHECKLIST</span><h2>Qué revisa</h2></div><div class="rule-list"><div class="rule"><span class="rule-icon">✓</span><span><strong>JSON y estructura</strong><small>Cuartos con 225 tiles</small></span></div><div class="rule"><span class="rule-icon">⌗</span><span><strong>Muros y puertas</strong><small>Borde cerrado, 4 accesos</small></span></div><div class="rule"><span class="rule-icon">↔</span><span><strong>Rutas conectadas</strong><small>Sin áreas aisladas</small></span></div><div class="rule"><span class="rule-icon">◇</span><span><strong>Duplicados</strong><small>Entre cuartos y jefes</small></span></div></div></section>
-    <p class="disclaimer">Validador comunitario no oficial. No modifica ni envía archivos a CyberCode Online.</p>
+    <section class="workspace lore-workspace" id="lore-workspace" aria-label="Revisor de notas de lore" hidden>
+      <div class="input-panel panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Tu nota</h2></div><span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span></div>
+        <label class="filename-label" for="lore-filename">Nombre del archivo</label>
+        <input id="lore-filename" type="text" value="mi-nota-de-lore.md" autocomplete="off" spellcheck="false">
+        <div class="input-tools lore-tools"><label class="button button-secondary upload-button" for="lore-file">Abrir archivo Markdown<input id="lore-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></label><span class="editor-hint">Revisa ortografía, vista previa y coherencia con el mundo.</span></div>
+        <label class="sr-only" for="lore-input">Contenido Markdown de la nota</label>
+        <textarea id="lore-input" spellcheck="true" placeholder="# Título de la nota&#10;&#10;Escribe o pega aquí tu aporte de lore…"></textarea>
+        <div class="editor-footer"><span>Admite títulos, párrafos, listas, citas y formato básico</span><span id="lore-char-count">0 caracteres</span></div>
+        <div class="actions"><button class="button button-primary" id="check-lore" type="button"><span>Revisar nota</span><span aria-hidden="true">→</span></button><button class="button button-text" id="clear-lore" type="button">Limpiar</button></div>
+      </div>
+      <div class="result-panel panel" aria-live="polite">
+        <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Revisión y vista previa</h2></div><span class="result-hint" id="lore-hint">Lista para revisar</span></div>
+        <div id="lore-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>✎</span></div><strong>Tu nota aparecerá aquí</strong><p>Comprobamos el nombre y problemas básicos del archivo. No juzgamos si el contenido encaja con el lore.</p></div>
+        <div id="lore-report" class="lore-report" hidden></div>
+        <article id="lore-preview" class="lore-preview" aria-label="Vista previa Markdown"></article>
+      </div>
+    </section>
+
+    <section class="rules" aria-label="Qué revisa"><div class="rules-title"><span class="step">DUNGEONS</span><h2>Revisión de estructura-mask</h2></div><div class="rule-list"><div class="rule"><span class="rule-icon">✓</span><span><strong>JSON y estructura</strong><small>Cuartos con 225 tiles</small></span></div><div class="rule"><span class="rule-icon">⌗</span><span><strong>Muros y puertas</strong><small>Borde cerrado, 4 accesos</small></span></div><div class="rule"><span class="rule-icon">↔</span><span><strong>Rutas conectadas</strong><small>Sin áreas aisladas</small></span></div><div class="rule"><span class="rule-icon">◇</span><span><strong>Duplicados</strong><small>Reglas alineadas con el repo</small></span></div></div></section>
+    <p class="disclaimer">Herramienta comunitaria no oficial. Las notas de lore solo reciben revisión de formato; confirma ortografía y coherencia con las guías del juego.</p>
   </main>
   <footer><span>CCO CONTRIBUTION LAB</span><span>Hecho para ayudar a la comunidad de <a href="https://github.com/ShacktarMalacky/CyberCodeOnline" target="_blank" rel="noreferrer">CyberCode Online</a></span></footer>
   <script src="/validator.js" defer></script>
