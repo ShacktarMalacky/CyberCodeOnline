@@ -1,0 +1,32 @@
+name: Contribution Lab checks
+on:
+  pull_request:
+    paths:
+      - 'contribution-lab/**'
+  push:
+    branches: [master]
+    paths:
+      - 'contribution-lab/**'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+        working-directory: contribution-lab
+      - run: npm start > /tmp/cco-lab.log 2>&1 & echo $! > /tmp/cco-lab.pid
+        working-directory: contribution-lab
+      - name: Check Render server responds
+        run: |
+          trap 'kill "$(cat /tmp/cco-lab.pid)" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:10000/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/cco-lab.log
+          exit 1
+        working-directory: contribution-lab

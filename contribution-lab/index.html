@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Valida y visualiza aportes de cuartos de CyberCode Online antes de abrir un pull request.">
+  <meta name="theme-color" content="#090d17">
+  <title>CCO Contribution Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="CCO Contribution Lab, inicio"><span class="brand-icon">CCO</span><span>CONTRIBUTION LAB</span></a>
+    <a class="repo-link" href="https://github.com/ShacktarMalacky/CyberCodeOnline" target="_blank" rel="noreferrer">Repositorio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow"><span class="pulse"></span> HERRAMIENTA DE LA COMUNIDAD</p>
+      <h1>Prueba tu dungeon.<br><span>Antes del pull request.</span></h1>
+      <p class="intro-copy">Pega o carga el JSON de un cuarto. Revisamos el formato, las paredes, las puertas, la conectividad y duplicados, sin enviar tu contenido a ningún servidor.</p>
+    </section>
+
+    <section class="workspace" aria-label="Validador de cuartos">
+      <div class="input-panel panel">
+        <div class="panel-heading">
+          <div><span class="step">01</span><h2>Tu aporte</h2></div>
+          <span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span>
+        </div>
+        <div class="input-tools">
+          <button class="button button-secondary" id="load-example" type="button">Cargar ejemplo válido</button>
+          <label class="button button-secondary upload-button" for="file-input">Abrir archivo JSON<input id="file-input" type="file" accept=".json,application/json"></label>
+        </div>
+        <label class="sr-only" for="json-input">JSON del cuarto o dungeon</label>
+        <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='Pega un cuarto con "tiles" o un archivo con "rooms" y "bossRooms"…'></textarea>
+        <div class="editor-footer"><span>Formato compatible: estructura-mask.json o un objeto { "tiles": [...] }</span><span id="char-count">0 caracteres</span></div>
+        <div class="actions">
+          <button class="button button-primary" id="validate-button" type="button"><span>Validar aporte</span><span aria-hidden="true">→</span></button>
+          <button class="button button-text" id="clear-button" type="button">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="result-panel panel" aria-live="polite" aria-atomic="false">
+        <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Revisión</h2></div><span class="result-hint" id="result-hint">Esperando tu JSON</span></div>
+        <div id="empty-state" class="empty-state"><div class="empty-art" aria-hidden="true"><span>▦</span><i>+</i></div><strong>Tu revisión aparece aquí</strong><p>Validamos cuartos de 15 × 15, sus cuatro puertas y que todas las áreas se conecten.</p></div>
+        <div id="error-state" class="error-box" role="alert" hidden></div>
+        <div id="summary" class="summary" hidden></div>
+        <div id="room-results" class="room-results"></div>
+      </div>
+    </section>
+
+    <section class="rules" aria-label="Qué valida"><div class="rules-title"><span class="step">CHECKLIST</span><h2>Qué revisa</h2></div><div class="rule-list"><div class="rule"><span class="rule-icon">✓</span><span><strong>JSON y estructura</strong><small>Cuartos con 225 tiles</small></span></div><div class="rule"><span class="rule-icon">⌗</span><span><strong>Muros y puertas</strong><small>Borde cerrado, 4 accesos</small></span></div><div class="rule"><span class="rule-icon">↔</span><span><strong>Rutas conectadas</strong><small>Sin áreas aisladas</small></span></div><div class="rule"><span class="rule-icon">◇</span><span><strong>Duplicados</strong><small>Entre cuartos y jefes</small></span></div></div></section>
+    <p class="disclaimer">Validador comunitario no oficial. No modifica ni envía archivos a CyberCode Online.</p>
+  </main>
+  <footer><span>CCO CONTRIBUTION LAB</span><span>Hecho para ayudar a la comunidad de <a href="https://github.com/ShacktarMalacky/CyberCodeOnline" target="_blank" rel="noreferrer">CyberCode Online</a></span></footer>
+  <script src="/validator.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# CCO Contribution Lab
+
+A lightweight local-first web tool for checking CyberCode Online dungeon contributions before opening a pull request. The browser validates JSON structure, room dimensions, tiles, closed borders, four doors, floor connectivity and duplicate layouts, then renders a visual map. Contribution JSON is parsed and checked in the browser; the app does not upload or persist it.
+
+## Run locally
+
+Requires Node.js 20 or newer. No npm dependencies are required.
+
+```sh
+npm start
+```
+
+Open http://localhost:10000. Paste a `structure-mask.json`-style object containing `rooms` and `bossRooms`, or a single room object with a `tiles` array. Use **Cargar ejemplo válido** to try it immediately. Press Ctrl+Enter / Cmd+Enter to validate from the editor.
+
+Run tests with:
+
+```sh
+npm test
+```
+
+## Deploy on Render
+
+The repository-root `render.yaml` configures a free Node web service with this folder as its root. In Render, create a new Blueprint and select this repository; Render reads the Blueprint and deploys the app. The included `server.js` serves the static app and honors Render's `PORT`. The UI is self-contained; fonts load from Google Fonts, with system-font fallback.
+
+## Scope
+
+This is an unofficial contribution helper, not a game server and not an authoritative replacement for the repository's GitHub Actions validator. It checks the current 15×15 room rules. It accepts JSON pasted/uploaded by the contributor and never sends it to the server. A room is not saved, and no submission/PR is created.
