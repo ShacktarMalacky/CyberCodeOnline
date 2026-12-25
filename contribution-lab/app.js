@@ -1,0 +1,162 @@
+(() => {
+  'use strict';
+
+  const input = document.querySelector('#json-input');
+  const validateButton = document.querySelector('#validate-button');
+  const clearButton = document.querySelector('#clear-button');
+  const exampleButton = document.querySelector('#load-example');
+  const fileInput = document.querySelector('#file-input');
+  const emptyState = document.querySelector('#empty-state');
+  const errorState = document.querySelector('#error-state');
+  const summary = document.querySelector('#summary');
+  const roomResults = document.querySelector('#room-results');
+  const resultHint = document.querySelector('#result-hint');
+  const charCount = document.querySelector('#char-count');
+  const size = CCOLabValidator.DEFAULT_SIZE;
+
+  function exampleRoom() {
+    const tiles = [];
+    const middle = Math.floor(size / 2);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const border = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+        const door = CCOLabValidator.isDoor(x, y, size);
+        tiles.push(border && !door ? '#' : ' ');
+      }
+    }
+    return { rooms: [{ tiles }], bossRooms: [] };
+  }
+
+  function hideResults() {
+    emptyState.hidden = false;
+    errorState.hidden = true;
+    summary.hidden = true;
+    summary.replaceChildren();
+    roomResults.replaceChildren();
+    resultHint.textContent = 'Esperando tu JSON';
+  }
+
+  function setError(message) {
+    emptyState.hidden = true;
+    summary.hidden = true;
+    roomResults.replaceChildren();
+    errorState.hidden = false;
+    errorState.textContent = message;
+    resultHint.textContent = 'No se pudo validar';
+  }
+
+  function renderMap(container, room, invalid) {
+    const map = document.createElement('div');
+    map.className = `map${invalid ? ' map-invalid' : ''}`;
+    map.setAttribute('role', 'img');
+    map.setAttribute('aria-label', `Mapa de cuarto de ${size} por ${size}`);
+    const fragment = document.createDocumentFragment();
+    const tiles = Array.isArray(room && room.tiles) ? room.tiles : [];
+    for (let index = 0; index < size * size; index += 1) {
+      const x = index % size;
+      const y = Math.floor(index / size);
+      const tile = document.createElement('span');
+      tile.className = 'tile';
+      if (tiles[index] === '#') tile.classList.add('wall');
+      else if (tiles[index] === ' ') tile.classList.add('floor');
+      else tile.classList.add('bad-tile');
+      if (CCOLabValidator.isDoor(x, y, size)) tile.classList.add('door');
+      fragment.appendChild(tile);
+    }
+    map.appendChild(fragment);
+    container.appendChild(map);
+  }
+
+  function renderResults(report) {
+    emptyState.hidden = true;
+    errorState.hidden = true;
+    summary.hidden = false;
+    roomResults.replaceChildren();
+    resultHint.textContent = `${report.total} ${report.total === 1 ? 'cuarto revisado' : 'cuartos revisados'}`;
+
+    const headline = document.createElement('div');
+    headline.className = `summary-headline ${report.invalidCount ? 'summary-warn' : 'summary-ok'}`;
+    const mark = document.createElement('span');
+    mark.className = 'summary-mark';
+    mark.textContent = report.invalidCount ? '!' : '✓';
+    const textWrap = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = report.invalidCount ? 'Hay cosas que corregir' : 'Todo listo para contribuir';
+    const sub = document.createElement('span');
+    sub.textContent = report.invalidCount
+      ? `${report.validCount} de ${report.total} cuartos pasaron.`
+      : 'Todos los cuartos pasaron las validaciones locales.';
+    textWrap.append(title, sub);
+    headline.append(mark, textWrap);
+    summary.appendChild(headline);
+
+    for (const result of report.results) {
+      const card = document.createElement('article');
+      card.className = `room-card ${result.valid ? 'room-valid' : 'room-invalid'}`;
+      const head = document.createElement('div');
+      head.className = 'room-card-head';
+      const label = document.createElement('strong');
+      const typeName = result.group === 'rooms' ? 'Cuarto' : 'Cuarto de jefe';
+      label.textContent = `${typeName} ${result.index + 1}`;
+      const badge = document.createElement('span');
+      badge.className = `status-badge ${result.valid ? 'status-ok' : 'status-bad'}`;
+      badge.textContent = result.valid ? 'VÁLIDO' : `${result.errors.length} ${result.errors.length === 1 ? 'AVISO' : 'AVISOS'}`;
+      head.append(label, badge);
+      card.appendChild(head);
+      renderMap(card, result.room, !result.valid);
+      if (result.errors.length) {
+        const list = document.createElement('ul');
+        list.className = 'issue-list';
+        for (const issue of result.errors) {
+          const item = document.createElement('li');
+          item.textContent = issue;
+          list.appendChild(item);
+        }
+        card.appendChild(list);
+      }
+      roomResults.appendChild(card);
+    }
+  }
+
+  function validate() {
+    try {
+      const value = JSON.parse(input.value);
+      renderResults(CCOLabValidator.validateDocument(value, size));
+    } catch (error) {
+      setError(error instanceof SyntaxError ? `El JSON no es válido: ${error.message}` : error.message);
+    }
+  }
+
+  input.addEventListener('input', () => {
+    charCount.textContent = `${input.value.length.toLocaleString('es-MX')} caracteres`;
+    if (!input.value.trim()) hideResults();
+  });
+  validateButton.addEventListener('click', validate);
+  clearButton.addEventListener('click', () => {
+    input.value = '';
+    charCount.textContent = '0 caracteres';
+    hideResults();
+    input.focus();
+  });
+  exampleButton.addEventListener('click', () => {
+    input.value = `${JSON.stringify(exampleRoom(), null, 2)}\n`;
+    input.dispatchEvent(new Event('input'));
+    validate();
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    try {
+      input.value = await file.text();
+      input.dispatchEvent(new Event('input'));
+      validate();
+    } catch {
+      setError('No se pudo leer el archivo. Prueba pegar el contenido directamente.');
+    } finally {
+      fileInput.value = '';
+    }
+  });
+  input.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') validate();
+  });
+})();

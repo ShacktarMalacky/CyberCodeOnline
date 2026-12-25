@@ -1,0 +1,13 @@
+{
+  "name": "cco-contribution-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first dungeon contribution validator for CyberCode Online",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
