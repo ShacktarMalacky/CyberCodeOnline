@@ -24,4 +24,4 @@ The repository-root `render.yaml` configures a free Node web service with this f
 
 ## Scope
 
-This is an unofficial contribution helper, not a game server and not an authoritative replacement for the repository's GitHub Actions validator. It checks the current 15×15 room rules. It accepts JSON pasted/uploaded by the contributor and never sends it to the server. A room is not saved, and no submission/PR is created.
+This is an unofficial contribution helper, not a game server and not an authoritative replacement for the repository's GitHub Actions validator. Its room checks mirror the current rules in `src/ValidateDungeons.ts`: 15×15 dimensions, allowed tiles, closed border, four doors, connected floor and the same layout key used for duplicate detection. Duplicate checks run independently in `rooms` and `bossRooms`, like the repository validator. Keep the browser tests aligned when those source rules change. JSON is pasted/uploaded by the contributor and validated locally; it is never sent to the server. A room is not saved, and no submission/PR is created.
