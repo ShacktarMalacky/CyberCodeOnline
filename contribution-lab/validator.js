@@ -101,11 +101,53 @@
     return [...new Set(errors)];
   }
 
+  function repositoryCompatibleKey(tiles, size = DEFAULT_SIZE) {
+    // Match src/ValidateDungeons.ts: its layout is indexed [x][y], then serialized y-first.
+    // That makes the dedupe key the transpose of the stored row-major tile array.
+    let key = '';
+    for (let y = 0; y < size; y += 1) {
+      let rowBits = '';
+      for (let x = 0; x < size; x += 1) {
+        rowBits += tiles[x * size + y] === '#' ? '1' : '0';
+      }
+      key += String.fromCharCode(parseInt(rowBits, 2));
+    }
+    return key;
+  }
+
+  function validateDungeons(dungeons, size = DEFAULT_SIZE) {
+    if (!Array.isArray(dungeons)) throw new Error('La lista de cuartos debe ser un arreglo.');
+    const errors = [];
+    const seen = new Map();
+    dungeons.forEach((dungeon, index) => {
+      const roomErrors = validateRoom(dungeon, size);
+      let duplicateOf = null;
+      if (roomErrors.length === 0) {
+        const key = repositoryCompatibleKey(dungeon.tiles, size);
+        if (seen.has(key)) {
+          duplicateOf = seen.get(key);
+          roomErrors.push(`Este cuarto duplica al cuarto ${duplicateOf + 1}.`);
+        } else {
+          seen.set(key, index);
+        }
+      }
+      if (roomErrors.length) {
+        errors.push({ roomNumber: index, message: roomErrors.join(' '), dungeon, duplicateOf });
+      }
+    });
+    return errors;
+  }
+
   function normalizeInput(input) {
     if (input && typeof input === 'object' && !Array.isArray(input) && ('rooms' in input || 'bossRooms' in input)) {
+      for (const key of ['rooms', 'bossRooms']) {
+        if (key in input && !Array.isArray(input[key])) {
+          throw new Error(`"${key}" debe ser un arreglo.`);
+        }
+      }
       return {
-        rooms: Array.isArray(input.rooms) ? input.rooms : [],
-        bossRooms: Array.isArray(input.bossRooms) ? input.bossRooms : [],
+        rooms: input.rooms || [],
+        bossRooms: input.bossRooms || [],
       };
     }
     if (input && typeof input === 'object' && !Array.isArray(input) && 'tiles' in input) {
@@ -117,21 +159,16 @@
   function validateDocument(input, size = DEFAULT_SIZE) {
     const groups = normalizeInput(input);
     const results = [];
-    const seen = new Map();
 
     for (const groupName of ['rooms', 'bossRooms']) {
-      groups[groupName].forEach((room, index) => {
-        const errors = validateRoom(room, size);
-        let duplicateOf = null;
-        if (errors.length === 0) {
-          const key = room.tiles.join('');
-          if (seen.has(key)) {
-            duplicateOf = seen.get(key);
-            errors.push(`Este cuarto duplica a ${duplicateOf.group === 'rooms' ? 'cuartos' : 'jefes'}, cuarto ${duplicateOf.index + 1}.`);
-          } else {
-            seen.set(key, { group: groupName, index });
-          }
-        }
+      const group = groups[groupName];
+      const issues = new Map(validateDungeons(group, size).map((issue) => [issue.roomNumber, issue]));
+      group.forEach((room, index) => {
+        const issue = issues.get(index);
+        const errors = issue ? [issue.message] : [];
+        const duplicateOf = issue && Number.isInteger(issue.duplicateOf)
+          ? { group: groupName, index: issue.duplicateOf }
+          : null;
         results.push({ group: groupName, index, room, errors, valid: errors.length === 0, duplicateOf });
       });
     }
@@ -145,5 +182,5 @@
     };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, normalizeInput, validateDocument };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument };
 });

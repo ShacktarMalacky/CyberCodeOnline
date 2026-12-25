@@ -57,12 +57,26 @@ test('accepts a raw room and validates rooms plus boss rooms', () => {
   assert.equal(result.invalidCount, 0);
 });
 
-test('detects duplicate room layouts across groups', () => {
-  const room = roomWith();
-  const result = validator.validateDocument({ rooms: [room], bossRooms: [room] });
-  assert.equal(result.validCount, 1);
+test('matches repository duplicate key (transpose) and compares groups separately', () => {
+  const first = roomWith();
+  const transposed = { tiles: Array(225).fill('#') };
+  for (let y = 0; y < 15; y += 1) {
+    for (let x = 0; x < 15; x += 1) {
+      const wall = first.tiles[y * 15 + x] === '#';
+      transposed.tiles[x * 15 + y] = wall ? '#' : ' ';
+    }
+  }
+  const result = validator.validateDocument({ rooms: [first, transposed], bossRooms: [roomWith()] });
+  assert.equal(result.total, 3);
+  assert.equal(result.validCount, 2);
   assert.equal(result.invalidCount, 1);
-  assert.match(result.results[1].errors.join(' '), /duplica/);
+  assert.match(result.results[1].errors.join(' '), /duplica al cuarto 1/);
+  assert.equal(result.results[1].duplicateOf.index, 0);
+  assert.equal(result.results[2].valid, true);
+});
+
+test('rejects malformed group types before calling the room validator', () => {
+  assert.throws(() => validator.validateDocument({ rooms: {}, bossRooms: [] }), /rooms.*arreglo/);
 });
 
 test('rejects unexpected document and empty dungeon', () => {
