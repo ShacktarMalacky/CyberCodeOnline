@@ -18,6 +18,12 @@ Requests and suggestions can be left on the [Discord server](https://discord.gg/
 
 If you would like to help to maintain CyberCode Online, please feel free to submit a PR (pull request).
 
+### Check dungeon layouts before opening a PR
+
+Use the [CCO Contribution Lab](https://cco-contribution-lab.onrender.com) to paste or load a `structure-mask.json` file and preview its dungeon rooms. It checks room size, tiles, doors, borders, connectivity, and duplicate layouts in your browser. Your pasted content is not uploaded or saved by the tool.
+
+The Lab is an unofficial pre-check, not a replacement for the repository's GitHub Actions validation. Please still run the project checks and follow the contribution guidelines below.
+
 ### Help Needed:
 
 - contribution/words.json - Random Words
