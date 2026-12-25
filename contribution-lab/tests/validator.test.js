@@ -94,3 +94,31 @@ test('rejects unexpected document and empty dungeon', () => {
   assert.throws(() => validator.validateDocument({ other: true }), /debe ser un cuarto/);
   assert.throws(() => validator.validateDocument({ rooms: [], bossRooms: [] }), /No hay cuartos/);
 });
+
+test('accepts a lore note with repository-style filename', () => {
+  const report = validator.validateLoreNote('# A note\n\nText.\n', 'a-note.md');
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.warnings, []);
+});
+
+test('warns about invalid lore filenames and missing final newline', () => {
+  const report = validator.validateLoreNote('Text', 'Lore Note.MD');
+  assert.equal(report.errors.length, 1);
+  assert.match(report.errors[0], /minúsculas/);
+  assert.equal(report.warnings.length, 1);
+  assert.match(report.warnings[0], /salto de línea/);
+});
+
+test('rejects empty and oversized lore content', () => {
+  assert.ok(validator.validateLoreNote('  ', 'note.md').errors.some((error) => /vacía/.test(error)));
+  assert.ok(validator.validateLoreNote('x'.repeat(100001), 'note.md').errors.some((error) => /100,000/.test(error)));
+});
+
+test('renders supported Markdown and escapes raw HTML', () => {
+  const html = validator.renderLorePreview('# Title\n\n**bold** and [safe](https://example.com)\n\n<script>alert(1)</script>');
+  assert.match(html, /<h1>Title<\/h1>/);
+  assert.match(html, /<strong>bold<\/strong>/);
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+});

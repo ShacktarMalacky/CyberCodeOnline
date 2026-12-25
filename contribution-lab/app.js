@@ -169,4 +169,87 @@
   input.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') validate();
   });
+
+  const dungeonTab = document.querySelector('#tab-dungeons');
+  const loreTab = document.querySelector('#tab-lore');
+  const dungeonWorkspace = document.querySelector('#dungeon-workspace');
+  const loreWorkspace = document.querySelector('#lore-workspace');
+  const loreInput = document.querySelector('#lore-input');
+  const loreFilename = document.querySelector('#lore-filename');
+  const loreFile = document.querySelector('#lore-file');
+  const lorePreview = document.querySelector('#lore-preview');
+  const loreReport = document.querySelector('#lore-report');
+  const loreEmpty = document.querySelector('#lore-empty');
+  const loreHint = document.querySelector('#lore-hint');
+  const loreCharCount = document.querySelector('#lore-char-count');
+
+  function selectTool(tool) {
+    const isLore = tool === 'lore';
+    dungeonTab.classList.toggle('is-active', !isLore);
+    loreTab.classList.toggle('is-active', isLore);
+    dungeonTab.setAttribute('aria-selected', String(!isLore));
+    loreTab.setAttribute('aria-selected', String(isLore));
+    dungeonWorkspace.hidden = isLore;
+    loreWorkspace.hidden = !isLore;
+  }
+
+  function renderLore() {
+    const report = CCOLabValidator.validateLoreNote(loreInput.value, loreFilename.value);
+    loreEmpty.hidden = true;
+    loreReport.hidden = false;
+    lorePreview.innerHTML = CCOLabValidator.renderLorePreview(loreInput.value);
+    loreHint.textContent = report.errors.length ? 'Revisa los errores' : report.warnings.length ? 'Revisión básica' : 'Formato básico correcto';
+    loreReport.replaceChildren();
+    const items = [
+      ...report.errors.map((message) => ({ type: 'error', message })),
+      ...report.warnings.map((message) => ({ type: 'warning', message })),
+    ];
+    if (items.length === 0) items.push({ type: 'ok', message: 'Nombre y archivo pasan las comprobaciones básicas.' });
+    for (const item of items) {
+      const line = document.createElement('p');
+      line.className = `lore-check lore-check-${item.type}`;
+      line.textContent = `${item.type === 'error' ? 'Error' : item.type === 'warning' ? 'Aviso' : 'OK'}: ${item.message}`;
+      loreReport.appendChild(line);
+    }
+  }
+
+  dungeonTab.addEventListener('click', () => selectTool('dungeons'));
+  loreTab.addEventListener('click', () => selectTool('lore'));
+  document.querySelector('#check-lore').addEventListener('click', renderLore);
+  document.querySelector('#clear-lore').addEventListener('click', () => {
+    loreInput.value = '';
+    loreCharCount.textContent = '0 caracteres';
+    loreReport.hidden = true;
+    loreReport.replaceChildren();
+    lorePreview.replaceChildren();
+    loreEmpty.hidden = false;
+    loreHint.textContent = 'Lista para revisar';
+    loreInput.focus();
+  });
+  loreInput.addEventListener('input', () => {
+    loreCharCount.textContent = `${loreInput.value.length.toLocaleString('es-MX')} caracteres`;
+    if (!loreInput.value.trim()) {
+      lorePreview.replaceChildren();
+      loreReport.hidden = true;
+      loreEmpty.hidden = false;
+      loreHint.textContent = 'Lista para revisar';
+    }
+  });
+  loreFile.addEventListener('change', async () => {
+    const file = loreFile.files && loreFile.files[0];
+    if (!file) return;
+    try {
+      loreInput.value = await file.text();
+      loreFilename.value = file.name;
+      loreInput.dispatchEvent(new Event('input'));
+      renderLore();
+    } catch {
+      loreHint.textContent = 'No se pudo leer el archivo';
+    } finally {
+      loreFile.value = '';
+    }
+  });
+  loreInput.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderLore();
+  });
 })();

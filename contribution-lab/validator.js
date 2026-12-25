@@ -182,5 +182,80 @@
     };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument };
+  function validateLoreNote(content, filename) {
+    const errors = [];
+    const warnings = [];
+    const name = String(filename || '').trim();
+    const text = String(content || '').replace(/\r\n?/g, '\n');
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(name)) {
+      errors.push('Usa un nombre en minúsculas con guiones, por ejemplo: historia-del-dungeon.md.');
+    }
+    if (!text.trim()) errors.push('La nota está vacía.');
+    if (text.length > 100000) errors.push('La nota supera el límite de 100,000 caracteres.');
+    if (text.includes('\u0000')) errors.push('La nota contiene un carácter nulo que no se puede guardar como texto normal.');
+    if (!text.endsWith('\n') && text.trim()) warnings.push('Agrega un salto de línea al final del archivo.');
+    return { errors, warnings, normalizedText: text };
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+  }
+
+  function renderInlineMarkdown(value) {
+    let text = escapeHtml(value);
+    const code = [];
+    text = text.replace(/`([^`]+)`/g, (_, match) => {
+      const token = `\u0001${code.length}\u0001`;
+      code.push(`<code>${match}</code>`);
+      return token;
+    });
+    text = text.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_, label, url) =>
+      `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    text = text.replace(/\u0001(\d+)\u0001/g, (_, index) => code[Number(index)] || '');
+    return text;
+  }
+
+  function renderLorePreview(markdown) {
+    const lines = String(markdown || '').replace(/\r\n?/g, '\n').split('\n');
+    const blocks = [];
+    let paragraph = [];
+    let list = [];
+    const flushParagraph = () => {
+      if (paragraph.length) blocks.push(`<p>${paragraph.map(renderInlineMarkdown).join('<br>')}</p>`);
+      paragraph = [];
+    };
+    const flushList = () => {
+      if (list.length) blocks.push(`<ul>${list.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join('')}</ul>`);
+      list = [];
+    };
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const heading = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+      const bullet = /^[-*+]\s+(.+)$/.exec(trimmed);
+      const quote = /^>\s?(.*)$/.exec(trimmed);
+      if (!trimmed) { flushParagraph(); flushList(); continue; }
+      if (heading) {
+        flushParagraph(); flushList();
+        const level = heading[1].length;
+        blocks.push(`<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`);
+      } else if (bullet) {
+        flushParagraph(); list.push(bullet[1]);
+      } else if (quote) {
+        flushParagraph(); flushList();
+        blocks.push(`<blockquote>${renderInlineMarkdown(quote[1])}</blockquote>`);
+      } else if (/^---+$/.test(trimmed)) {
+        flushParagraph(); flushList(); blocks.push('<hr>');
+      } else {
+        flushList(); paragraph.push(line);
+      }
+    }
+    flushParagraph(); flushList();
+    return blocks.join('');
+  }
+
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, renderLorePreview };
 });
