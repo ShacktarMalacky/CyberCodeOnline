@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const validator = require('../validator.js');
 
 function roomWith(openCells = []) {
@@ -77,6 +79,15 @@ test('matches repository duplicate key (transpose) and compares groups separatel
 
 test('rejects malformed group types before calling the room validator', () => {
   assert.throws(() => validator.validateDocument({ rooms: {}, bossRooms: [] }), /rooms.*arreglo/);
+});
+
+test('validates the bundled real-room sample used by the example button', () => {
+  const samplePath = path.join(__dirname, '..', 'sample.json');
+  const sample = JSON.parse(fs.readFileSync(samplePath, 'utf8'));
+  const report = validator.validateDocument(sample);
+  assert.equal(report.total, 4);
+  assert.equal(report.validCount, 4);
+  assert.equal(report.invalidCount, 0);
 });
 
 test('rejects unexpected document and empty dungeon', () => {

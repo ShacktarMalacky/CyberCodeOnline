@@ -10,7 +10,7 @@ Requires Node.js 20 or newer. No npm dependencies are required.
 npm start
 ```
 
-Open http://localhost:10000. Paste a `structure-mask.json`-style object containing `rooms` and `bossRooms`, or a single room object with a `tiles` array. Use **Cargar ejemplo válido** to try it immediately. Press Ctrl+Enter / Cmd+Enter to validate from the editor.
+Open http://localhost:10000. Paste a `structure-mask.json`-style object containing `rooms` and `bossRooms`, or a single room object with a `tiles` array. Use **Cargar ejemplo válido** to load four real room layouts from the repository's current structure mask. Press Ctrl+Enter / Cmd+Enter to validate from the editor.
 
 Run tests with:
 

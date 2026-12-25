@@ -138,10 +138,20 @@
     hideResults();
     input.focus();
   });
-  exampleButton.addEventListener('click', () => {
-    input.value = `${JSON.stringify(exampleRoom(), null, 2)}\n`;
-    input.dispatchEvent(new Event('input'));
-    validate();
+  exampleButton.addEventListener('click', async () => {
+    exampleButton.disabled = true;
+    try {
+      const response = await fetch('/sample.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('No se pudo cargar la muestra.');
+      const sample = await response.json();
+      input.value = `${JSON.stringify(sample, null, 2)}\n`;
+      input.dispatchEvent(new Event('input'));
+      validate();
+    } catch (error) {
+      setError(error.message || 'No se pudo cargar la muestra.');
+    } finally {
+      exampleButton.disabled = false;
+    }
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
