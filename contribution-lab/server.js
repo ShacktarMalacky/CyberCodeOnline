@@ -14,6 +14,7 @@ const files = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/validator.js', ['validator.js', 'text/javascript; charset=utf-8']],
+  ['/sample.json', ['sample.json', 'application/json; charset=utf-8']],
 ]);
 
 const server = http.createServer((request, response) => {
