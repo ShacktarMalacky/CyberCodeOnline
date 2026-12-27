@@ -175,6 +175,7 @@
   const dungeonWorkspace = document.querySelector('#dungeon-workspace');
   const loreWorkspace = document.querySelector('#lore-workspace');
   const loreInput = document.querySelector('#lore-input');
+  const loreDestination = document.querySelector('#lore-destination');
   const loreFilename = document.querySelector('#lore-filename');
   const loreFile = document.querySelector('#lore-file');
   const lorePreview = document.querySelector('#lore-preview');
@@ -216,6 +217,24 @@
   dungeonTab.addEventListener('click', () => selectTool('dungeons'));
   loreTab.addEventListener('click', () => selectTool('lore'));
   document.querySelector('#check-lore').addEventListener('click', renderLore);
+  document.querySelector('#download-lore').addEventListener('click', () => {
+    const report = CCOLabValidator.validateLoreNote(loreInput.value, loreFilename.value);
+    if (report.errors.length) {
+      renderLore();
+      loreFilename.focus();
+      return;
+    }
+    const blob = new Blob([report.normalizedText], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = loreFilename.value.trim();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    loreHint.textContent = `Descargada para ${loreDestination.value}`;
+  });
   document.querySelector('#clear-lore').addEventListener('click', () => {
     loreInput.value = '';
     loreCharCount.textContent = '0 caracteres';

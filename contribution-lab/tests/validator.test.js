@@ -101,12 +101,17 @@ test('accepts a lore note with repository-style filename', () => {
   assert.deepEqual(report.warnings, []);
 });
 
-test('warns about invalid lore filenames and missing final newline', () => {
-  const report = validator.validateLoreNote('Text', 'Lore Note.MD');
-  assert.equal(report.errors.length, 1);
-  assert.match(report.errors[0], /minúsculas/);
+test('accepts repository-style uppercase and spaced filenames, warns on missing final newline', () => {
+  const report = validator.validateLoreNote('Text', 'A Broken Toy.MD');
+  assert.deepEqual(report.errors, []);
   assert.equal(report.warnings.length, 1);
   assert.match(report.warnings[0], /salto de línea/);
+});
+
+test('rejects unsafe lore paths and unsupported filename characters', () => {
+  for (const filename of ['../secret.md', 'folder/note.md', 'note?.md', '']) {
+    assert.ok(validator.validateLoreNote('Text\n', filename).errors.length > 0, filename);
+  }
 });
 
 test('rejects empty and oversized lore content', () => {
