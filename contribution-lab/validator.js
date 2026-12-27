@@ -187,8 +187,11 @@
     const warnings = [];
     const name = String(filename || '').trim();
     const text = String(content || '').replace(/\r\n?/g, '\n');
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(name)) {
-      errors.push('Usa un nombre en minúsculas con guiones, por ejemplo: historia-del-dungeon.md.');
+    if (!name || name === '.' || name === '..' || /[\\/\\\\\u0000-\u001f]/.test(name) || !/\.md$/i.test(name)) {
+      errors.push('Usa un nombre de archivo Markdown (.md) sin carpetas ni caracteres de control.');
+    }
+    if (name && /[<>:"|?*]/.test(name)) {
+      errors.push('Quita los caracteres que no son válidos en nombres de archivo: < > : " | ? *.');
     }
     if (!text.trim()) errors.push('La nota está vacía.');
     if (text.length > 100000) errors.push('La nota supera el límite de 100,000 caracteres.');
