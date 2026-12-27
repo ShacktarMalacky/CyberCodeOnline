@@ -24,6 +24,6 @@ The repository-root `render.yaml` configures a free Node web service with this f
 
 ## Scope
 
-The lore reviewer lets contributors choose a suggested repository folder, accepts existing uppercase or spaced Markdown names, safely previews basic Markdown, and downloads the note locally. The chosen folder is guidance only; the tool does not create repository directories or submit a pull request.
+The lore reviewer lets contributors choose a suggested repository folder, accepts existing uppercase or spaced Markdown names, safely previews basic Markdown, downloads the note locally, and copies its repository path. The destination is guidance only; the tool does not write to the repository or submit a pull request.
 
 This is an unofficial contribution helper, not a game server and not an authoritative replacement for the repository's GitHub Actions validator. Its room checks mirror the current rules in `src/ValidateDungeons.ts`: 15×15 dimensions, allowed tiles, closed border, four doors, connected floor and the same layout key used for duplicate detection. Duplicate checks run independently in `rooms` and `bossRooms`, like the repository validator. Keep the browser tests aligned when those source rules change. JSON is pasted/uploaded by the contributor and validated locally; it is never sent to the server. A room is not saved, and no submission/PR is created.

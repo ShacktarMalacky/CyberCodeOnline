@@ -200,6 +200,18 @@
     return { errors, warnings, normalizedText: text };
   }
 
+  function buildLoreRepositoryPath(destination, filename) {
+    const allowedDestinations = new Set([
+      'contribution/mobile/en/dungeon-lore/',
+      'contribution/mobile/es/dungeon-lore/',
+      'contribution/item/community-lore/',
+    ]);
+    const report = validateLoreNote('path-check\n', filename);
+    if (report.errors.length) throw new Error(report.errors[0]);
+    if (!allowedDestinations.has(destination)) throw new Error('Elige una carpeta de contribución disponible.');
+    return `${destination}${String(filename).trim()}`;
+  }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -260,5 +272,5 @@
     return blocks.join('');
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, renderLorePreview };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview };
 });

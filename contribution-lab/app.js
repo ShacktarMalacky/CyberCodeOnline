@@ -232,8 +232,17 @@
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
-    loreHint.textContent = `Descargada para ${loreDestination.value}`;
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    loreHint.textContent = 'Descarga iniciada';
+  });
+  document.querySelector('#copy-lore-path').addEventListener('click', async () => {
+    try {
+      const path = CCOLabValidator.buildLoreRepositoryPath(loreDestination.value, loreFilename.value);
+      await navigator.clipboard.writeText(path);
+      loreHint.textContent = `Ruta copiada: ${path}`;
+    } catch (error) {
+      loreHint.textContent = error.message || 'No se pudo copiar la ruta';
+    }
   });
   document.querySelector('#clear-lore').addEventListener('click', () => {
     loreInput.value = '';

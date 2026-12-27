@@ -56,15 +56,15 @@
     <section class="workspace lore-workspace" id="lore-workspace" aria-label="Revisor de notas de lore" hidden>
       <div class="input-panel panel">
         <div class="panel-heading"><div><span class="step">01</span><h2>Tu nota</h2></div><span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span></div>
-        <label class="filename-label" for="lore-destination">Carpeta de destino (referencia)</label>
-        <select id="lore-destination"><option value="contribution/mobile/en/dungeon-lore/">Dungeon lore (inglés)</option><option value="contribution/item/community-lore/">Community item lore</option></select>
+        <label class="filename-label" for="lore-destination">Carpeta de destino</label>
+        <select id="lore-destination"><option value="contribution/mobile/en/dungeon-lore/">Dungeon lore (inglés)</option><option value="contribution/mobile/es/dungeon-lore/">Dungeon lore (español)</option><option value="contribution/item/community-lore/">Community item lore</option></select>
         <label class="filename-label" for="lore-filename">Nombre del archivo</label>
         <input id="lore-filename" type="text" value="mi-nota-de-lore.md" autocomplete="off" spellcheck="false">
         <div class="input-tools lore-tools"><label class="button button-secondary upload-button" for="lore-file">Abrir archivo Markdown<input id="lore-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></label><span class="editor-hint">Revisa ortografía, vista previa y coherencia con el mundo.</span></div>
         <label class="sr-only" for="lore-input">Contenido Markdown de la nota</label>
         <textarea id="lore-input" spellcheck="true" placeholder="# Título de la nota&#10;&#10;Escribe o pega aquí tu aporte de lore…"></textarea>
         <div class="editor-footer"><span>Admite títulos, párrafos, listas, citas y formato básico</span><span id="lore-char-count">0 caracteres</span></div>
-        <div class="actions"><button class="button button-primary" id="check-lore" type="button"><span>Revisar nota</span><span aria-hidden="true">→</span></button><button class="button button-secondary" id="download-lore" type="button">Descargar .md</button><button class="button button-text" id="clear-lore" type="button">Limpiar</button></div>
+        <div class="actions"><button class="button button-primary" id="check-lore" type="button"><span>Revisar nota</span><span aria-hidden="true">→</span></button><button class="button button-secondary" id="download-lore" type="button">Descargar .md</button><button class="button button-secondary" id="copy-lore-path" type="button">Copiar ruta</button><button class="button button-text" id="clear-lore" type="button">Limpiar</button></div>
       </div>
       <div class="result-panel panel" aria-live="polite">
         <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Revisión y vista previa</h2></div><span class="result-hint" id="lore-hint">Lista para revisar</span></div>

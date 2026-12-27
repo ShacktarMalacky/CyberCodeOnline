@@ -114,6 +114,15 @@ test('rejects unsafe lore paths and unsupported filename characters', () => {
   }
 });
 
+test('builds repository paths only for known destinations and safe filenames', () => {
+  assert.equal(
+    validator.buildLoreRepositoryPath('contribution/mobile/es/dungeon-lore/', 'A Broken Toy.MD'),
+    'contribution/mobile/es/dungeon-lore/A Broken Toy.MD',
+  );
+  assert.throws(() => validator.buildLoreRepositoryPath('../../', 'note.md'), /carpeta/);
+  assert.throws(() => validator.buildLoreRepositoryPath('contribution/mobile/en/dungeon-lore/', '../note.md'), /sin carpetas/);
+});
+
 test('rejects empty and oversized lore content', () => {
   assert.ok(validator.validateLoreNote('  ', 'note.md').errors.some((error) => /vacía/.test(error)));
   assert.ok(validator.validateLoreNote('x'.repeat(100001), 'note.md').errors.some((error) => /100,000/.test(error)));
