@@ -318,12 +318,3 @@ test('reports invalid locale JSON and root shape',()=>{
   assert.match(validator.compareLanguageJson('[]','{}').issues[0].message,/objeto JSON/);
 });
 
-test('compares extracted real English and Spanish locale entries',()=>{
- const en=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-en-sample.json'),'utf8'));
- const es=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-es-sample.json'),'utf8'));
- const report=validator.compareLanguageJson(JSON.stringify(en),JSON.stringify(es));
- assert.equal(report.checkedPaths,4);
- assert.equal(report.issues.filter(item=>item.type==='error').length,0);
- assert.ok(report.issues.some(item=>item.type==='warning'&&/placeholders/.test(item.message)));
- assert.ok(report.issues.some(item=>item.type==='warning'&&/cantidad de textos/.test(item.message)));
-});
