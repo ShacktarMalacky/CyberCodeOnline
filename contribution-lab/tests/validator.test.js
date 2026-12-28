@@ -148,7 +148,7 @@ test('validates mobile tips lines, comments, blanks and counts', () => {
 test('reports duplicated tips, surrounding spaces and unbalanced location brackets as warnings', () => {
   const report = validator.validateTips(' One tip \none TIP\nFind [the market\n');
   assert.equal(report.tipCount, 3);
-  assert.ok(report.warnings.some((issue) => /spaces/.test(issue.message) && issue.line === 1));
+  assert.ok(report.warnings.some((issue) => /espacios/.test(issue.message) && issue.line === 1));
   assert.ok(report.warnings.some((issue) => /repetida/.test(issue.message) && issue.line === 2));
   assert.ok(report.warnings.some((issue) => /corchetes/.test(issue.message) && issue.line === 3));
   assert.deepEqual(report.errors, []);
