@@ -272,6 +272,46 @@
     return blocks.join('');
   }
 
+  function extractTutorialStructure(markdown) {
+    const text = String(markdown || '').replace(/\r\n?/g, '\n');
+    const headings = [];
+    const images = [];
+    for (const line of text.split('\n')) {
+      const heading = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      if (heading) headings.push({ level: heading[1].length, text: heading[2].trim() });
+      const imagePattern = /!\[[^\]]*\]\(([^)]+)\)/g;
+      let match;
+      while ((match = imagePattern.exec(line))) images.push(match[1].trim());
+    }
+    return { headings, images };
+  }
+
+  function compareTutorialStructure(sourceMarkdown, translatedMarkdown) {
+    const source = extractTutorialStructure(sourceMarkdown);
+    const translation = extractTutorialStructure(translatedMarkdown);
+    const issues = [];
+    if (!String(sourceMarkdown || '').trim()) issues.push({ message: 'Falta el tutorial base en inglés.' });
+    if (!String(translatedMarkdown || '').trim()) issues.push({ message: 'Falta el tutorial traducido.' });
+    if (source.headings.length !== translation.headings.length) {
+      issues.push({ message: `La cantidad de encabezados difiere (${source.headings.length} en inglés, ${translation.headings.length} en la traducción).` });
+    }
+    const commonHeadings = Math.min(source.headings.length, translation.headings.length);
+    for (let index = 0; index < commonHeadings; index += 1) {
+      if (source.headings[index].level !== translation.headings[index].level) {
+        issues.push({ message: `El encabezado ${index + 1} usa nivel H${source.headings[index].level} en inglés y H${translation.headings[index].level} en la traducción.` });
+      }
+    }
+    if (source.images.length !== translation.images.length) {
+      issues.push({ message: `La cantidad de imágenes difiere (${source.images.length} en inglés, ${translation.images.length} en la traducción).` });
+    }
+    return {
+      headings: { sourceCount: source.headings.length, translationCount: translation.headings.length },
+      images: { sourceCount: source.images.length, translationCount: translation.images.length },
+      issues,
+      summaryCount: issues.length,
+    };
+  }
+
   function validateTips(content) {
     const text = String(content || '').replace(/\r\n?/g, '\n');
     const lines = text.split('\n');
@@ -309,5 +349,5 @@
     return { tipCount, commentCount, errors, warnings };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
 });

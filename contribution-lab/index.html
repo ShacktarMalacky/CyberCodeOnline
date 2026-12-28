@@ -24,6 +24,7 @@
       <button class="tool-tab is-active" id="tab-dungeons" type="button" aria-selected="true">Dungeons</button>
       <button class="tool-tab" id="tab-lore" type="button" aria-selected="false">Notas de lore</button>
       <button class="tool-tab" id="tab-tips" type="button" aria-selected="false">Tips móviles</button>
+      <button class="tool-tab" id="tab-translation" type="button" aria-selected="false">Tutoriales</button>
     </nav>
 
     <section class="workspace" id="dungeon-workspace" aria-label="Validador de cuartos">
@@ -88,6 +89,23 @@
         <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Revisión del archivo</h2></div><span class="result-hint" id="tips-hint">Lista para revisar</span></div>
         <div id="tips-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>☷</span></div><strong>Tu revisión aparecerá aquí</strong><p>Contamos consejos y señalamos duplicados o caracteres de control; los avisos no implican que la traducción esté mal.</p></div>
         <div id="tips-report" class="tips-report" hidden></div>
+      </div>
+    </section>
+
+    <section class="workspace lore-workspace" id="translation-workspace" aria-label="Comparador de tutoriales traducidos" hidden>
+      <div class="input-panel panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Textos para comparar</h2></div><span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span></div>
+        <div class="translation-pair">
+          <div><label class="filename-label" for="tutorial-source">Tutorial base en inglés</label><label class="button button-secondary upload-button" for="tutorial-source-file">Abrir inglés<input id="tutorial-source-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></label><textarea id="tutorial-source" spellcheck="false" placeholder="Pega el tutorial en inglés…"></textarea></div>
+          <div><label class="filename-label" for="tutorial-translation">Tutorial traducido</label><label class="button button-secondary upload-button" for="tutorial-translation-file">Abrir traducción<input id="tutorial-translation-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></label><textarea id="tutorial-translation" spellcheck="false" placeholder="Pega la traducción del mismo tutorial…"></textarea></div>
+        </div>
+        <div class="editor-footer"><span>Solo compara estructura básica; no evalúa la traducción.</span><span id="tutorial-count">0 / 0 caracteres</span></div>
+        <div class="actions"><button class="button button-primary" id="compare-tutorials" type="button"><span>Comparar estructura</span><span aria-hidden="true">→</span></button><button class="button button-text" id="clear-tutorials" type="button">Limpiar</button></div>
+      </div>
+      <div class="result-panel panel" aria-live="polite">
+        <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Posibles diferencias</h2></div><span class="result-hint" id="tutorial-hint">Listo para comparar</span></div>
+        <div id="tutorial-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>⇄</span></div><strong>La comparación aparecerá aquí</strong><p>Señalamos cambios de encabezados e imágenes; son pistas para revisar, no errores de traducción.</p></div>
+        <div id="tutorial-report" class="tips-report" hidden></div>
       </div>
     </section>
 
