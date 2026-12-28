@@ -23,6 +23,7 @@
     <nav class="tool-tabs" aria-label="Tipo de aporte">
       <button class="tool-tab is-active" id="tab-dungeons" type="button" aria-selected="true">Dungeons</button>
       <button class="tool-tab" id="tab-lore" type="button" aria-selected="false">Notas de lore</button>
+      <button class="tool-tab" id="tab-tips" type="button" aria-selected="false">Tips móviles</button>
     </nav>
 
     <section class="workspace" id="dungeon-workspace" aria-label="Validador de cuartos">
@@ -71,6 +72,22 @@
         <div id="lore-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>✎</span></div><strong>Tu nota aparecerá aquí</strong><p>Comprobamos el nombre y problemas básicos del archivo. No juzgamos si el contenido encaja con el lore.</p></div>
         <div id="lore-report" class="lore-report" hidden></div>
         <article id="lore-preview" class="lore-preview" aria-label="Vista previa Markdown"></article>
+      </div>
+    </section>
+
+    <section class="workspace lore-workspace" id="tips-workspace" aria-label="Revisor de consejos móviles" hidden>
+      <div class="input-panel panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Tips de idioma</h2></div><span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span></div>
+        <div class="input-tools lore-tools"><label class="button button-secondary upload-button" for="tips-file">Abrir tips.txt<input id="tips-file" type="file" accept=".txt,text/plain"></label><span class="editor-hint">Una línea por consejo; los comentarios // no cuentan.</span></div>
+        <label class="sr-only" for="tips-input">Contenido del archivo de consejos móviles</label>
+        <textarea id="tips-input" spellcheck="false" placeholder="// Una línea por consejo :)&#10;Escribe o pega tus consejos aquí…"></textarea>
+        <div class="editor-footer"><span>Se ignoran líneas vacías y comentarios que empiezan con //</span><span id="tips-char-count">0 caracteres</span></div>
+        <div class="actions"><button class="button button-primary" id="check-tips" type="button"><span>Revisar tips</span><span aria-hidden="true">→</span></button><button class="button button-text" id="clear-tips" type="button">Limpiar</button></div>
+      </div>
+      <div class="result-panel panel" aria-live="polite">
+        <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Revisión del archivo</h2></div><span class="result-hint" id="tips-hint">Lista para revisar</span></div>
+        <div id="tips-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>☷</span></div><strong>Tu revisión aparecerá aquí</strong><p>Contamos consejos y señalamos duplicados o caracteres de control; los avisos no implican que la traducción esté mal.</p></div>
+        <div id="tips-report" class="tips-report" hidden></div>
       </div>
     </section>
 

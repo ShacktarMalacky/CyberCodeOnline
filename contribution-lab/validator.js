@@ -272,5 +272,42 @@
     return blocks.join('');
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview };
+  function validateTips(content) {
+    const text = String(content || '').replace(/\r\n?/g, '\n');
+    const lines = text.split('\n');
+    const seen = new Map();
+    const warnings = [];
+    const errors = [];
+    let tipCount = 0;
+    let commentCount = 0;
+    for (let index = 0; index < lines.length; index += 1) {
+      const raw = lines[index];
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      if (trimmed.startsWith('//')) { commentCount += 1; continue; }
+      tipCount += 1;
+      const lineNumber = index + 1;
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(raw)) {
+        errors.push({ line: lineNumber, message: 'La línea contiene caracteres de control no imprimibles.' });
+      }
+      if (raw !== trimmed) {
+        warnings.push({ line: lineNumber, message: 'La línea tiene espacios al inicio o al final; verifica si son intencionales.' });
+      }
+      const normalized = trimmed.normalize('NFKC').toLocaleLowerCase();
+      if (seen.has(normalized)) {
+        warnings.push({ line: lineNumber, message: `Parece repetida de la línea ${seen.get(normalized)}.` });
+      } else {
+        seen.set(normalized, lineNumber);
+      }
+      const opens = (raw.match(/\[/g) || []).length;
+      const closes = (raw.match(/\]/g) || []).length;
+      if (opens !== closes) {
+        warnings.push({ line: lineNumber, message: 'Los corchetes no están balanceados; revisa si falta una etiqueta de ubicación.' });
+      }
+    }
+    if (tipCount === 0) errors.push({ line: 1, message: 'No hay consejos; agrega una línea de texto por cada tip.' });
+    return { tipCount, commentCount, errors, warnings };
+  }
+
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips };
 });
