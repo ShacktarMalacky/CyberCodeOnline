@@ -140,11 +140,11 @@ test('renders supported Markdown and escapes raw HTML', () => {
 test('compares tutorial heading levels and image counts without comparing translated text', () => {
   const report = validator.compareTutorialStructure(
     '## Dungeons\n![Dungeon](/resources/dungeon.png)\n### Joining',
-    '## Mazmorras\n### Unirse',
+    '## Mazmorras\n## Unirse',
   );
   assert.deepEqual(report.headings, { sourceCount: 2, translationCount: 2 });
   assert.deepEqual(report.images, { sourceCount: 1, translationCount: 0 });
-  assert.ok(report.issues.some((issue) => /nivel H2 en inglés y H3 en la traducción/.test(issue.message)));
+  assert.ok(report.issues.some((issue) => /nivel H3 en inglés y H2 en la traducción/.test(issue.message)));
   assert.ok(report.issues.some((issue) => /cantidad de imágenes difiere/.test(issue.message)));
 });
 
