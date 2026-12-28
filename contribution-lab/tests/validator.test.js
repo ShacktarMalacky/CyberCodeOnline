@@ -139,8 +139,8 @@ test('renders supported Markdown and escapes raw HTML', () => {
 
 test('compares tutorial heading levels and image counts without comparing translated text', () => {
   const report = validator.compareTutorialStructure(
-    '## Dungeons\\n![Dungeon](/resources/dungeon.png)\\n### Joining',
-    '## Mazmorras\\n### Unirse',
+    '## Dungeons\n![Dungeon](/resources/dungeon.png)\n### Joining',
+    '## Mazmorras\n### Unirse',
   );
   assert.deepEqual(report.headings, { sourceCount: 2, translationCount: 2 });
   assert.deepEqual(report.images, { sourceCount: 1, translationCount: 0 });
@@ -149,11 +149,20 @@ test('compares tutorial heading levels and image counts without comparing transl
 });
 
 test('allows different translated heading text and reports missing tutorial inputs', () => {
-  const good = validator.compareTutorialStructure('## Dungeons\\n### Joining', '## Mazmorras\\n### Unirse');
+  const good = validator.compareTutorialStructure('## Dungeons\n### Joining', '## Mazmorras\n### Unirse');
   assert.equal(good.issues.length, 0);
   const missing = validator.compareTutorialStructure('', '## Mazmorras');
   assert.ok(missing.issues.some((issue) => /Falta el tutorial base/.test(issue.message)));
   assert.ok(missing.issues.some((issue) => /cantidad de encabezados difiere/.test(issue.message)));
+});
+
+test('compares real English and Spanish dungeon tutorials as non-blocking hints', () => {
+  const en = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-en-dungeon.md'), 'utf8');
+  const es = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-es-dungeon.md'), 'utf8');
+  const report = validator.compareTutorialStructure(en, es);
+  assert.deepEqual(report.headings, { sourceCount: 10, translationCount: 8 });
+  assert.deepEqual(report.images, { sourceCount: 13, translationCount: 12 });
+  assert.ok(report.issues.length > 0);
 });
 
 test('validates mobile tips lines, comments, blanks and counts', () => {
@@ -177,15 +186,4 @@ test('reports empty tips file and non-printable control characters', () => {
   assert.match(validator.validateTips(' // only a comment\n\n').errors[0].message, /No hay consejos/);
   const report = validator.validateTips('tip\u0001text');
   assert.ok(report.errors.some((issue) => /control/.test(issue.message) && issue.line === 1));
-});
-
-test('compares actual English and Spanish dungeon tutorial structure as non-blocking hints', () => {
-  const en = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-en-dungeon.md'), 'utf8');
-  const es = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-es-dungeon.md'), 'utf8');
-  const report = validator.compareTutorialStructure(en, es);
-  assert.equal(report.headings.sourceCount, 10);
-  assert.equal(report.headings.translationCount, 8);
-  assert.equal(report.images.sourceCount, 13);
-  assert.equal(report.images.translationCount, 12);
-  assert.ok(report.issues.length > 0);
 });
