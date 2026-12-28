@@ -282,3 +282,48 @@ test('reports empty tips file and non-printable control characters', () => {
   const report = validator.validateTips('tip\u0001text');
   assert.ok(report.errors.some((issue) => /control/.test(issue.message) && issue.line === 1));
 });
+
+test('compares locale JSON and detects missing keys, changed references and placeholders', () => {
+  const source={ui:{greeting:{eng:'Hello ${name}',trans:'Hello ${name}',vars:['name']},simple:{eng:'OK',trans:'OK'}}};
+  const local={ui:{greeting:{eng:'Hello ${other}',trans:'Hola ${other}',vars:['other']}}};
+  const report=validator.compareLanguageJson(JSON.stringify(source),JSON.stringify(local));
+  assert.equal(report.checkedPaths,2);
+  assert.ok(report.issues.some(item=>item.path==='/ui/simple'&&/Falta/.test(item.message)));
+  assert.ok(report.issues.some(item=>item.path==='/ui/greeting'&&/campo eng difiere/.test(item.message)));
+  assert.ok(report.issues.some(item=>item.path==='/ui/greeting'&&/campo vars difiere/.test(item.message)));
+  assert.equal(report.issues.find(item=>/Revisa placeholders/.test(item.message)).type,'warning');
+});
+
+test('warns on extra locale keys and list length differences without blocking',()=>{
+  const source={list:{eng:['one','two'],trans:['one','two']},title:{eng:'Title',trans:'Title'}};
+  const local={list:{eng:['one','two'],trans:['uno']},title:{eng:'Title',trans:'Título'},extra:{eng:'Extra',trans:'Extra'}};
+  const report=validator.compareLanguageJson(JSON.stringify(source),JSON.stringify(local));
+  assert.ok(report.issues.some(item=>item.type==='warning'&&/cantidad de textos/.test(item.message)));
+  assert.ok(report.issues.some(item=>item.type==='warning'&&item.path==='/extra'));
+  assert.equal(report.issues.some(item=>item.path==='/title'),false);
+});
+
+test('compares extracted real English and Spanish locale entries',()=>{
+  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-en-sample.json'),'utf8'));
+  const es=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-es-sample.json'),'utf8'));
+  const report=validator.compareLanguageJson(JSON.stringify(en),JSON.stringify(es));
+  assert.equal(report.checkedPaths,4);
+  assert.equal(report.issues.filter(item=>item.type==='error').length,0);
+  assert.ok(report.issues.some(item=>item.type==='warning'&&/placeholders/.test(item.message)));
+  assert.ok(report.issues.some(item=>item.type==='warning'&&/cantidad de textos/.test(item.message)));
+});
+
+test('reports invalid locale JSON and root shape',()=>{
+  assert.equal(validator.compareLanguageJson('{','{}').issues[0].type,'error');
+  assert.match(validator.compareLanguageJson('[]','{}').issues[0].message,/objeto JSON/);
+});
+
+test('compares extracted real English and Spanish locale entries',()=>{
+ const en=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-en-sample.json'),'utf8'));
+ const es=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','lang-es-sample.json'),'utf8'));
+ const report=validator.compareLanguageJson(JSON.stringify(en),JSON.stringify(es));
+ assert.equal(report.checkedPaths,4);
+ assert.equal(report.issues.filter(item=>item.type==='error').length,0);
+ assert.ok(report.issues.some(item=>item.type==='warning'&&/placeholders/.test(item.message)));
+ assert.ok(report.issues.some(item=>item.type==='warning'&&/cantidad de textos/.test(item.message)));
+});

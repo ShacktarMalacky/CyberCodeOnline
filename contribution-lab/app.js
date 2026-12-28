@@ -273,10 +273,12 @@
   const loreTab = document.querySelector('#tab-lore');
   const tipsTab = document.querySelector('#tab-tips');
   const translationTab = document.querySelector('#tab-translation');
+  const localizationTab = document.querySelector('#tab-localization');
   const dungeonWorkspace = document.querySelector('#dungeon-workspace');
   const loreWorkspace = document.querySelector('#lore-workspace');
   const tipsWorkspace = document.querySelector('#tips-workspace');
   const translationWorkspace = document.querySelector('#translation-workspace');
+  const localizationWorkspace = document.querySelector('#localization-workspace');
   const loreInput = document.querySelector('#lore-input');
   const loreDestination = document.querySelector('#lore-destination');
   const loreFilename = document.querySelector('#lore-filename');
@@ -291,7 +293,8 @@
     const isLore = tool === 'lore';
     const isTips = tool === 'tips';
     const isTranslation = tool === 'translation';
-    for (const [tab, active] of [[dungeonTab, !isLore && !isTips && !isTranslation], [loreTab, isLore], [tipsTab, isTips], [translationTab, isTranslation]]) {
+    const isLocalization = tool === 'localization';
+    for (const [tab, active] of [[dungeonTab, !isLore && !isTips && !isTranslation && !isLocalization], [loreTab, isLore], [tipsTab, isTips], [translationTab, isTranslation], [localizationTab, isLocalization]]) {
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', String(active));
     }
@@ -299,6 +302,7 @@
     loreWorkspace.hidden = !isLore;
     tipsWorkspace.hidden = !isTips;
     translationWorkspace.hidden = !isTranslation;
+    localizationWorkspace.hidden = !isLocalization;
   }
 
   function renderLore() {
@@ -325,6 +329,7 @@
   loreTab.addEventListener('click', () => selectTool('lore'));
   tipsTab.addEventListener('click', () => selectTool('tips'));
   translationTab.addEventListener('click', () => selectTool('translation'));
+  localizationTab.addEventListener('click', () => selectTool('localization'));
   document.querySelector('#check-lore').addEventListener('click', renderLore);
   document.querySelector('#download-lore').addEventListener('click', () => {
     const report = CCOLabValidator.validateLoreNote(loreInput.value, loreFilename.value);
@@ -459,6 +464,43 @@
   tipsInput.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderTips();
   });
+
+  const langSource = document.querySelector('#lang-source');
+  const langTranslation = document.querySelector('#lang-translation');
+  const langCount = document.querySelector('#lang-count');
+  const langHint = document.querySelector('#lang-hint');
+  const langEmpty = document.querySelector('#lang-empty');
+  const langReport = document.querySelector('#lang-report');
+  const downloadLanguageReport = document.querySelector('#download-language-report');
+  let lastLanguageReport = null;
+  const updateLangCount = () => { langCount.textContent = `${langSource.value.length.toLocaleString('es-MX')} / ${langTranslation.value.length.toLocaleString('es-MX')} caracteres`; };
+  async function loadLocale(code, target, label) {
+    const status = document.querySelector('#lang-load-status'); status.textContent = `Cargando ${label} desde master…`;
+    try {
+      const url = `https://raw.githubusercontent.com/ShacktarMalacky/CyberCodeOnline/master/contribution/lang/${encodeURIComponent(code)}.json`;
+      const response = await fetch(url, { cache: 'no-store' }); if (!response.ok) throw new Error(`GitHub respondió ${response.status}.`);
+      const text = await response.text(); JSON.parse(text); target.value = text; target.dispatchEvent(new Event('input'));
+      status.textContent = `${label} cargado desde master.`;
+    } catch (error) { status.textContent = `No se pudo cargar: ${error.message}. Puedes abrir el archivo local.`; }
+  }
+  document.querySelector('#load-english-lang').addEventListener('click', () => loadLocale('en', langSource, 'Inglés'));
+  document.querySelector('#load-translated-lang').addEventListener('click', () => loadLocale(document.querySelector('#lang-name').value, langTranslation, 'Idioma'));
+  function renderLanguageReport() {
+    const report = CCOLabValidator.compareLanguageJson(langSource.value, langTranslation.value);
+    lastLanguageReport = { ...report, checkedAt: new Date().toISOString() }; downloadLanguageReport.disabled = false;
+    langEmpty.hidden = true; langReport.hidden = false; langReport.replaceChildren();
+    const counts = report.issues.reduce((a, x) => { a[x.type]=(a[x.type]||0)+1; return a; }, {});
+    langHint.textContent = `${report.checkedPaths} entradas · ${report.issues.length} hallazgos`;
+    const summary=document.createElement('p');summary.className='lore-check lore-check-ok';summary.textContent=`Comparadas ${report.checkedPaths} entradas: ${counts.error||0} diferencias estructurales y ${counts.warning||0} avisos.`;langReport.appendChild(summary);
+    if (!report.issues.length) { const ok=document.createElement('p');ok.className='lore-check lore-check-ok';ok.textContent='No se detectaron diferencias.';langReport.appendChild(ok); }
+    for (const issue of report.issues) { const row=document.createElement('p');row.className=`lore-check lore-check-${issue.type}`;row.textContent=`${issue.type==='error'?'Estructura':'Aviso'} · ${issue.path||'/'}: ${issue.message}`;langReport.appendChild(row); }
+  }
+  document.querySelector('#compare-languages').addEventListener('click', renderLanguageReport);
+  document.querySelector('#clear-languages').addEventListener('click',()=>{langSource.value='';langTranslation.value='';updateLangCount();lastLanguageReport=null;downloadLanguageReport.disabled=true;langReport.replaceChildren();langReport.hidden=true;langEmpty.hidden=false;langHint.textContent='Listo para comparar';});
+  downloadLanguageReport.addEventListener('click',()=>{if(!lastLanguageReport)return;const blob=new Blob([JSON.stringify(lastLanguageReport,null,2)+'\\n'],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='cco-language-review.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  for (const [input,fileInput] of [[langSource,document.querySelector('#lang-source-file')],[langTranslation,document.querySelector('#lang-translation-file')]]) {
+    input.addEventListener('input',updateLangCount);fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;try{input.value=await file.text();updateLangCount();}catch{langHint.textContent='No se pudo leer el archivo';}finally{fileInput.value='';}});input.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')renderLanguageReport();});
+  }
 
   const tutorialSource = document.querySelector('#tutorial-source');
   const tutorialTranslation = document.querySelector('#tutorial-translation');

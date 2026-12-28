@@ -1,0 +1,54 @@
+{
+  "action": {
+    "scavenge": {
+      "description": {
+        "eng": "[AFK Resource Gather]\n                    Search around in ${zoneName} and scavenge for useful items.\n                    Who knows, maybe you'll get lucky!",
+        "trans": "[Recolección de Recursos AFK]\r\n                    Buscar alrededor de ${zoneName} y recolectar objetos útiles.\r\n                    ¡Quien sabe, quizá tengas suerte!",
+        "vars": [
+          "zoneName"
+        ]
+      }
+    }
+  },
+  "npc": {
+    "christmas": {
+      "defaultLines": {
+        "eng": [
+          "Ho ho ho, choom! Ready to trade your loot for some holiday cheer?",
+          "My eyes are up here, little man.",
+          "Ho ho ho! The Animals want to rule the streets, but they'll never outlift me.",
+          "Ho ho hold up—do you even lift, little man?",
+          "Who needs chimney when you can just punch through the wall?"
+        ],
+        "trans": [
+          "Ho ho ho, choom! Ready to trade your loot for some holiday cheer?",
+          "My eyes are up here, little man.",
+          "Ho ho ho! The Animals want to rule the streets, but they’ll never outlift me.",
+          "Ho ho hold up—do you even lift, little man?"
+        ]
+      }
+    }
+  },
+  "ui": {
+    "itemDisplay": {
+      "cantEquip": {
+        "eng": "Your level is too low for this item, this item requires level ${level} to equip",
+        "trans": "Tu nivel es demasiado bajo para usar este objeto",
+        "vars": [
+          "level"
+        ]
+      }
+    }
+  },
+  "donationCard": {
+    "benefits": {
+      "title": {
+        "eng": "\"${name}\" donation title",
+        "trans": "Título de Donación",
+        "vars": [
+          "name"
+        ]
+      }
+    }
+  }
+}
