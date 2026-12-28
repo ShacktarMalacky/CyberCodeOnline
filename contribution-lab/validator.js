@@ -187,25 +187,43 @@
     if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
       throw new Error('El catálogo descargado no tiene una estructura válida.');
     }
+    const catalogEntries = new Map();
     const catalogKeys = new Map();
     for (const groupName of ['rooms', 'bossRooms']) {
       if (!Array.isArray(catalog[groupName])) {
         throw new Error(`El catálogo no incluye la lista "${groupName}".`);
       }
       const keys = new Map();
+      const entries = [];
       catalog[groupName].forEach((room, index) => {
         if (validateRoom(room, size).length === 0) {
           const key = repositoryCompatibleKey(room.tiles, size);
-          if (!keys.has(key)) keys.set(key, index);
+          if (!keys.has(key)) {
+            keys.set(key, index);
+            entries.push({ key, index, tiles: room.tiles });
+          }
         }
       });
       catalogKeys.set(groupName, keys);
+      catalogEntries.set(groupName, entries);
     }
 
     let catalogDuplicateCount = 0;
     for (const result of report.results) {
       if (!result.valid) continue;
       const key = repositoryCompatibleKey(result.room.tiles, size);
+      const groupEntries = catalogEntries.get(result.group);
+      const matches = [];
+      for (const entry of groupEntries) {
+        let differentTiles = 0;
+        for (let tile = 0; tile < size * size; tile += 1) {
+          if (entry.tiles[tile] !== result.room.tiles[tile]) differentTiles += 1;
+        }
+        matches.push({ index: entry.index, differentTiles, similarityPercent: Math.round(((size * size - differentTiles) / (size * size)) * 1000) / 10 });
+      }
+      matches.sort((left, right) => left.differentTiles - right.differentTiles || left.index - right.index);
+      result.catalogSimilar = matches.slice(0, 3);
+
       const matchIndex = catalogKeys.get(result.group).get(key);
       if (matchIndex === undefined) continue;
       result.valid = false;
