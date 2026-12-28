@@ -175,7 +175,7 @@ test('builds a Markdown review report with findings and similarity hints but no 
   assert.match(markdown, /Coincidencias exactas con catálogo: 1/);
   assert.match(markdown, /Cuarto 1 — Revisar/);
   assert.match(markdown, /Diseños más cercanos/);
-  assert.match(markdown, /no sustituye la validación de GitHub Actions/);
+  assert.match(markdown, /ni sustituye la validación de GitHub Actions/);
   assert.doesNotMatch(markdown, /"tiles"\s*:|"rooms"\s*:/);
   assert.equal(markdown.includes(JSON.stringify(room.tiles)), false);
   assert.ok(markdown.endsWith('\n'));
