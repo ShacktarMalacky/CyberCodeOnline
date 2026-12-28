@@ -157,8 +157,8 @@ test('allows different translated heading text and reports missing tutorial inpu
 });
 
 test('compares real English and Spanish dungeon tutorials as non-blocking hints', () => {
-  const en = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-en-dungeon.md'), 'utf8');
-  const es = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'tutorial-es-dungeon.md'), 'utf8');
+  const en = fs.readFileSync(path.join(__dirname, 'fixtures', 'tutorial-en-dungeon.md'), 'utf8');
+  const es = fs.readFileSync(path.join(__dirname, 'fixtures', 'tutorial-es-dungeon.md'), 'utf8');
   const report = validator.compareTutorialStructure(en, es);
   assert.deepEqual(report.headings, { sourceCount: 10, translationCount: 8 });
   assert.deepEqual(report.images, { sourceCount: 13, translationCount: 12 });
