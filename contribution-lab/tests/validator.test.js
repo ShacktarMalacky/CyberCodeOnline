@@ -136,3 +136,26 @@ test('renders supported Markdown and escapes raw HTML', () => {
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
 });
+
+test('validates mobile tips lines, comments, blanks and counts', () => {
+  const report = validator.validateTips('// header\n\nFirst tip\nSecond tip\n');
+  assert.equal(report.tipCount, 2);
+  assert.equal(report.commentCount, 1);
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.warnings, []);
+});
+
+test('reports duplicated tips, surrounding spaces and unbalanced location brackets as warnings', () => {
+  const report = validator.validateTips(' One tip \none TIP\nFind [the market\n');
+  assert.equal(report.tipCount, 3);
+  assert.ok(report.warnings.some((issue) => /espacios/.test(issue.message) && issue.line === 1));
+  assert.ok(report.warnings.some((issue) => /repetida/.test(issue.message) && issue.line === 2));
+  assert.ok(report.warnings.some((issue) => /corchetes/.test(issue.message) && issue.line === 3));
+  assert.deepEqual(report.errors, []);
+});
+
+test('reports empty tips file and non-printable control characters', () => {
+  assert.match(validator.validateTips(' // only a comment\n\n').errors[0].message, /No hay consejos/);
+  const report = validator.validateTips('tip\u0001text');
+  assert.ok(report.errors.some((issue) => /control/.test(issue.message) && issue.line === 1));
+});

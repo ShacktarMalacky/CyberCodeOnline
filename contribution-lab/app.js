@@ -172,8 +172,10 @@
 
   const dungeonTab = document.querySelector('#tab-dungeons');
   const loreTab = document.querySelector('#tab-lore');
+  const tipsTab = document.querySelector('#tab-tips');
   const dungeonWorkspace = document.querySelector('#dungeon-workspace');
   const loreWorkspace = document.querySelector('#lore-workspace');
+  const tipsWorkspace = document.querySelector('#tips-workspace');
   const loreInput = document.querySelector('#lore-input');
   const loreDestination = document.querySelector('#lore-destination');
   const loreFilename = document.querySelector('#lore-filename');
@@ -186,12 +188,14 @@
 
   function selectTool(tool) {
     const isLore = tool === 'lore';
-    dungeonTab.classList.toggle('is-active', !isLore);
-    loreTab.classList.toggle('is-active', isLore);
-    dungeonTab.setAttribute('aria-selected', String(!isLore));
-    loreTab.setAttribute('aria-selected', String(isLore));
-    dungeonWorkspace.hidden = isLore;
+    const isTips = tool === 'tips';
+    for (const [tab, active] of [[dungeonTab, !isLore && !isTips], [loreTab, isLore], [tipsTab, isTips]]) {
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    }
+    dungeonWorkspace.hidden = isLore || isTips;
     loreWorkspace.hidden = !isLore;
+    tipsWorkspace.hidden = !isTips;
   }
 
   function renderLore() {
@@ -216,6 +220,7 @@
 
   dungeonTab.addEventListener('click', () => selectTool('dungeons'));
   loreTab.addEventListener('click', () => selectTool('lore'));
+  tipsTab.addEventListener('click', () => selectTool('tips'));
   document.querySelector('#check-lore').addEventListener('click', renderLore);
   document.querySelector('#download-lore').addEventListener('click', () => {
     const report = CCOLabValidator.validateLoreNote(loreInput.value, loreFilename.value);
@@ -279,5 +284,75 @@
   });
   loreInput.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderLore();
+  });
+
+  const tipsInput = document.querySelector('#tips-input');
+  const tipsFile = document.querySelector('#tips-file');
+  const tipsCharCount = document.querySelector('#tips-char-count');
+  const tipsHint = document.querySelector('#tips-hint');
+  const tipsEmpty = document.querySelector('#tips-empty');
+  const tipsReport = document.querySelector('#tips-report');
+
+  function renderTips() {
+    const report = CCOLabValidator.validateTips(tipsInput.value);
+    tipsEmpty.hidden = true;
+    tipsReport.hidden = false;
+    tipsReport.replaceChildren();
+    tipsHint.textContent = `${report.tipCount} ${report.tipCount === 1 ? 'tip' : 'tips'} revisados`;
+    const summary = document.createElement('p');
+    summary.className = 'lore-check lore-check-ok';
+    summary.textContent = `${report.tipCount} consejos no vacíos; ${report.commentCount} líneas de comentario ignoradas.`;
+    tipsReport.appendChild(summary);
+    const entries = [
+      ...report.errors.map((issue) => ({ type: 'error', issue })),
+      ...report.warnings.map((issue) => ({ type: 'warning', issue })),
+    ];
+    if (!entries.length) {
+      const line = document.createElement('p');
+      line.className = 'lore-check lore-check-ok';
+      line.textContent = 'No se detectaron problemas de formato evidentes.';
+      tipsReport.appendChild(line);
+    }
+    for (const { type, issue } of entries) {
+      const line = document.createElement('p');
+      line.className = `lore-check lore-check-${type}`;
+      line.textContent = `${type === 'error' ? 'Error' : 'Aviso'} · línea ${issue.line}: ${issue.message}`;
+      tipsReport.appendChild(line);
+    }
+  }
+
+  document.querySelector('#check-tips').addEventListener('click', renderTips);
+  document.querySelector('#clear-tips').addEventListener('click', () => {
+    tipsInput.value = '';
+    tipsCharCount.textContent = '0 caracteres';
+    tipsReport.hidden = true;
+    tipsReport.replaceChildren();
+    tipsEmpty.hidden = false;
+    tipsHint.textContent = 'Lista para revisar';
+    tipsInput.focus();
+  });
+  tipsInput.addEventListener('input', () => {
+    tipsCharCount.textContent = `${tipsInput.value.length.toLocaleString('es-MX')} caracteres`;
+    if (!tipsInput.value.trim()) {
+      tipsReport.hidden = true;
+      tipsEmpty.hidden = false;
+      tipsHint.textContent = 'Lista para revisar';
+    }
+  });
+  tipsFile.addEventListener('change', async () => {
+    const file = tipsFile.files && tipsFile.files[0];
+    if (!file) return;
+    try {
+      tipsInput.value = await file.text();
+      tipsInput.dispatchEvent(new Event('input'));
+      renderTips();
+    } catch {
+      tipsHint.textContent = 'No se pudo leer el archivo';
+    } finally {
+      tipsFile.value = '';
+    }
+  });
+  tipsInput.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderTips();
   });
 })();
