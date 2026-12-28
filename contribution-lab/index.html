@@ -42,8 +42,10 @@
         <div class="editor-footer"><span>Formato compatible: estructura-mask.json o un objeto { "tiles": [...] }</span><span id="char-count">0 caracteres</span></div>
         <div class="actions">
           <button class="button button-primary" id="validate-button" type="button"><span>Validar aporte</span><span aria-hidden="true">→</span></button>
+          <button class="button button-secondary" id="compare-catalog" type="button">Comparar con repo</button>
           <button class="button button-text" id="clear-button" type="button">Limpiar</button>
         </div>
+        <p class="catalog-note" id="catalog-status" role="status">La comparación descarga el catálogo público de GitHub; tu JSON no se envía.</p>
       </div>
 
       <div class="result-panel panel" aria-live="polite" aria-atomic="false">

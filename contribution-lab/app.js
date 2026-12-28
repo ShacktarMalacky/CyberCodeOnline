@@ -12,6 +12,9 @@
   const roomResults = document.querySelector('#room-results');
   const resultHint = document.querySelector('#result-hint');
   const charCount = document.querySelector('#char-count');
+  const catalogButton = document.querySelector('#compare-catalog');
+  const catalogStatus = document.querySelector('#catalog-status');
+  const CATALOG_URL = 'https://raw.githubusercontent.com/ShacktarMalacky/CyberCodeOnline/master/contribution/dungeon/layout/structure-mask.json';
   const size = CCOLabValidator.DEFAULT_SIZE;
 
   function exampleRoom() {
@@ -83,9 +86,11 @@
     const title = document.createElement('strong');
     title.textContent = report.invalidCount ? 'Hay cosas que corregir' : 'Todo listo para contribuir';
     const sub = document.createElement('span');
-    sub.textContent = report.invalidCount
-      ? `${report.validCount} de ${report.total} cuartos pasaron.`
-      : 'Todos los cuartos pasaron las validaciones locales.';
+    sub.textContent = report.catalogChecked
+      ? `${report.catalogDuplicateCount} duplicado${report.catalogDuplicateCount === 1 ? '' : 's'} contra el catálogo; ${report.validCount} de ${report.total} cuartos quedan sin problemas.`
+      : report.invalidCount
+        ? `${report.validCount} de ${report.total} cuartos pasaron.`
+        : 'Todos los cuartos pasaron las validaciones locales.';
     textWrap.append(title, sub);
     headline.append(mark, textWrap);
     summary.appendChild(headline);
@@ -118,12 +123,39 @@
     }
   }
 
+  function parseInput() {
+    if (!input.value.trim()) throw new Error('Pega o carga el JSON del aporte primero.');
+    try {
+      return JSON.parse(input.value);
+    } catch (error) {
+      throw new Error(`El JSON no es válido: ${error.message}`);
+    }
+  }
+
   function validate() {
     try {
-      const value = JSON.parse(input.value);
-      renderResults(CCOLabValidator.validateDocument(value, size));
+      renderResults(CCOLabValidator.validateDocument(parseInput(), size));
+      catalogStatus.textContent = 'La comparación descarga el catálogo público de GitHub; tu JSON no se envía.';
     } catch (error) {
-      setError(error instanceof SyntaxError ? `El JSON no es válido: ${error.message}` : error.message);
+      setError(error.message);
+    }
+  }
+
+  async function compareCatalog() {
+    if (catalogButton.disabled) return;
+    catalogButton.disabled = true;
+    catalogStatus.textContent = 'Descargando el catálogo oficial público…';
+    try {
+      const response = await fetch(CATALOG_URL, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`GitHub respondió ${response.status}.`);
+      const catalog = await response.json();
+      const report = CCOLabValidator.compareAgainstCatalog(parseInput(), catalog, size);
+      renderResults(report);
+      catalogStatus.textContent = `Comparado con ${catalog.rooms.length} cuartos y ${catalog.bossRooms.length} cuartos de jefe de structure-mask.json de master. ${report.catalogDuplicateCount} diseño${report.catalogDuplicateCount === 1 ? '' : 's'} coincide${report.catalogDuplicateCount === 1 ? '' : 'n'} con el catálogo; tu aporte se revisó localmente y no se envió.`;
+    } catch (error) {
+      catalogStatus.textContent = `No se pudo comparar: ${error.message} Puedes usar “Validar aporte” para la revisión local.`;
+    } finally {
+      catalogButton.disabled = false;
     }
   }
 
@@ -132,6 +164,7 @@
     if (!input.value.trim()) hideResults();
   });
   validateButton.addEventListener('click', validate);
+  catalogButton.addEventListener('click', compareCatalog);
   clearButton.addEventListener('click', () => {
     input.value = '';
     charCount.textContent = '0 caracteres';

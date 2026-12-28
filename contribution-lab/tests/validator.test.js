@@ -90,6 +90,45 @@ test('validates the bundled real-room sample used by the example button', () => 
   assert.equal(report.invalidCount, 0);
 });
 
+test('detects the bundled sample rooms when comparing with the same repository data', () => {
+  const sample = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'sample.json'), 'utf8'));
+  const report = validator.compareAgainstCatalog(sample, sample);
+  assert.equal(report.total, 4);
+  assert.equal(report.catalogDuplicateCount, 4);
+  assert.equal(report.validCount, 0);
+  assert.deepEqual(report.results.map((result) => result.catalogDuplicateOf.index), [0, 1, 2, 0]);
+});
+
+test('finds matches against the repository catalog within the same room group', () => {
+  const submittedRoom = roomWith();
+  const catalogRoom = roomWith();
+  const catalog = { rooms: [catalogRoom], bossRooms: [roomWith()] };
+  const report = validator.compareAgainstCatalog({ rooms: [submittedRoom], bossRooms: [] }, catalog);
+  assert.equal(report.catalogChecked, true);
+  assert.equal(report.catalogDuplicateCount, 1);
+  assert.equal(report.validCount, 0);
+  assert.equal(report.results[0].catalogDuplicateOf.group, 'rooms');
+  assert.equal(report.results[0].catalogDuplicateOf.index, 0);
+  assert.match(report.results[0].errors.join(' '), /ya aparece en el catálogo/);
+});
+
+test('does not confuse room catalog matches with boss room matches', () => {
+  const room = roomWith();
+  const report = validator.compareAgainstCatalog(
+    { rooms: [room], bossRooms: [] },
+    { rooms: [], bossRooms: [roomWith()] },
+  );
+  assert.equal(report.catalogDuplicateCount, 0);
+  assert.equal(report.results[0].valid, true);
+});
+
+test('rejects a malformed repository catalog before reporting comparison results', () => {
+  assert.throws(
+    () => validator.compareAgainstCatalog({ rooms: [roomWith()] }, { rooms: [] }),
+    /bossRooms/,
+  );
+});
+
 test('rejects unexpected document and empty dungeon', () => {
   assert.throws(() => validator.validateDocument({ other: true }), /debe ser un cuarto/);
   assert.throws(() => validator.validateDocument({ rooms: [], bossRooms: [] }), /No hay cuartos/);
