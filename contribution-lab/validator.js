@@ -182,6 +182,44 @@
     };
   }
 
+  function compareAgainstCatalog(input, catalog, size = DEFAULT_SIZE) {
+    const report = validateDocument(input, size);
+    if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
+      throw new Error('El catálogo descargado no tiene una estructura válida.');
+    }
+    const catalogKeys = new Map();
+    for (const groupName of ['rooms', 'bossRooms']) {
+      if (!Array.isArray(catalog[groupName])) {
+        throw new Error(`El catálogo no incluye la lista "${groupName}".`);
+      }
+      const keys = new Map();
+      catalog[groupName].forEach((room, index) => {
+        if (validateRoom(room, size).length === 0) {
+          const key = repositoryCompatibleKey(room.tiles, size);
+          if (!keys.has(key)) keys.set(key, index);
+        }
+      });
+      catalogKeys.set(groupName, keys);
+    }
+
+    let catalogDuplicateCount = 0;
+    for (const result of report.results) {
+      if (!result.valid) continue;
+      const key = repositoryCompatibleKey(result.room.tiles, size);
+      const matchIndex = catalogKeys.get(result.group).get(key);
+      if (matchIndex === undefined) continue;
+      result.valid = false;
+      result.catalogDuplicateOf = { group: result.group, index: matchIndex };
+      result.errors.push(`Este diseño ya aparece en el catálogo de ${result.group === 'rooms' ? 'cuartos' : 'cuartos de jefe'} del repositorio (entrada ${matchIndex + 1}).`);
+      catalogDuplicateCount += 1;
+    }
+    report.validCount = report.results.filter((result) => result.valid).length;
+    report.invalidCount = report.results.length - report.validCount;
+    report.catalogChecked = true;
+    report.catalogDuplicateCount = catalogDuplicateCount;
+    return report;
+  }
+
   function validateLoreNote(content, filename) {
     const errors = [];
     const warnings = [];
@@ -349,5 +387,5 @@
     return { tipCount, commentCount, errors, warnings };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, compareAgainstCatalog, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
 });
