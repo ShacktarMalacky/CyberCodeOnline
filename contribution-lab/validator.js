@@ -238,6 +238,39 @@
     return report;
   }
 
+  function buildDungeonReviewMarkdown(report, mode = 'validación local') {
+    if (!report || !Array.isArray(report.results)) throw new Error('No hay un reporte de dungeon válido para exportar.');
+    const lines = [
+      '# Reporte de revisión de dungeon',
+      '',
+      `- Modo: ${String(mode).replace(/[\r\n]/g, ' ')}`,
+      `- Resultado: ${report.invalidCount === 0 ? 'sin problemas detectados' : `${report.invalidCount} cuarto(s) con observaciones`}`,
+      `- Cuartos revisados: ${report.total}`,
+      `- Cuartos válidos: ${report.validCount}`,
+      `- Cuartos con observaciones: ${report.invalidCount}`,
+    ];
+    if (report.catalogChecked) lines.push(`- Coincidencias exactas con catálogo: ${report.catalogDuplicateCount}`);
+    lines.push('', '> Este reporte resume resultados locales. No contiene el JSON ni sustituye la validación de GitHub Actions.', '');
+    for (const result of report.results) {
+      const label = `${result.group === 'rooms' ? 'Cuarto' : 'Cuarto de jefe'} ${result.index + 1}`;
+      lines.push(`## ${label} — ${result.valid ? 'Válido' : 'Revisar'}`);
+      if (result.errors.length) {
+        for (const issue of result.errors) lines.push(`- Observación: ${String(issue).replace(/[\r\n]/g, ' ')}`);
+      } else {
+        lines.push('- Sin observaciones locales.');
+      }
+      if (Array.isArray(result.catalogSimilar) && result.catalogSimilar.length) {
+        lines.push('- Diseños más cercanos (referencia; no bloqueante):');
+        for (const match of result.catalogSimilar) {
+          const groupName = result.group === 'rooms' ? 'Cuarto' : 'Cuarto de jefe';
+          lines.push(`  - ${groupName} ${match.index + 1}: ${match.similarityPercent}% parecido; ${match.differentTiles} tiles distintos.`);
+        }
+      }
+      lines.push('');
+    }
+    return `${lines.join('\n').trim()}\n`;
+  }
+
   function validateLoreNote(content, filename) {
     const errors = [];
     const warnings = [];
@@ -405,5 +438,5 @@
     return { tipCount, commentCount, errors, warnings };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, compareAgainstCatalog, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, compareAgainstCatalog, buildDungeonReviewMarkdown, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
 });

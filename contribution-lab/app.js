@@ -14,6 +14,8 @@
   const charCount = document.querySelector('#char-count');
   const catalogButton = document.querySelector('#compare-catalog');
   const catalogStatus = document.querySelector('#catalog-status');
+  const reviewExport = document.querySelector('#review-export');
+  const reviewExportStatus = document.querySelector('#review-export-status');
   const CATALOG_URL = 'https://raw.githubusercontent.com/ShacktarMalacky/CyberCodeOnline/master/contribution/dungeon/layout/structure-mask.json';
   const size = CCOLabValidator.DEFAULT_SIZE;
 
@@ -30,7 +32,12 @@
     return { rooms: [{ tiles }], bossRooms: [] };
   }
 
+  let lastDungeonReport = null;
+  let lastDungeonReportMode = 'validación local';
+
   function hideResults() {
+    lastDungeonReport = null;
+    reviewExport.hidden = true;
     emptyState.hidden = false;
     errorState.hidden = true;
     summary.hidden = true;
@@ -40,6 +47,8 @@
   }
 
   function setError(message) {
+    lastDungeonReport = null;
+    reviewExport.hidden = true;
     emptyState.hidden = true;
     summary.hidden = true;
     roomResults.replaceChildren();
@@ -71,6 +80,8 @@
   }
 
   function renderResults(report) {
+    lastDungeonReport = report;
+    reviewExport.hidden = false;
     emptyState.hidden = true;
     errorState.hidden = true;
     summary.hidden = false;
@@ -150,6 +161,7 @@
 
   function validate() {
     try {
+      lastDungeonReportMode = 'validación local';
       renderResults(CCOLabValidator.validateDocument(parseInput(), size));
       catalogStatus.textContent = 'La comparación descarga el catálogo público de GitHub; tu JSON no se envía.';
     } catch (error) {
@@ -166,6 +178,7 @@
       if (!response.ok) throw new Error(`GitHub respondió ${response.status}.`);
       const catalog = await response.json();
       const report = CCOLabValidator.compareAgainstCatalog(parseInput(), catalog, size);
+      lastDungeonReportMode = 'comparación con el catálogo público de master';
       renderResults(report);
       catalogStatus.textContent = `Comparado con ${catalog.rooms.length} cuartos y ${catalog.bossRooms.length} cuartos de jefe de structure-mask.json de master. ${report.catalogDuplicateCount} diseño${report.catalogDuplicateCount === 1 ? '' : 's'} coincide${report.catalogDuplicateCount === 1 ? '' : 'n'} con el catálogo; tu aporte se revisó localmente y no se envió.`;
     } catch (error) {
@@ -175,9 +188,46 @@
     }
   }
 
+  function currentDungeonReportMarkdown() {
+    if (!lastDungeonReport) throw new Error('Primero valida un dungeon para generar el reporte.');
+    return CCOLabValidator.buildDungeonReviewMarkdown(lastDungeonReport, lastDungeonReportMode);
+  }
+
+  document.querySelector('#copy-review').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      await navigator.clipboard.writeText(currentDungeonReportMarkdown());
+      reviewExportStatus.textContent = 'Reporte copiado. Puedes pegarlo en la descripción de tu PR o issue.';
+    } catch (error) {
+      reviewExportStatus.textContent = 'No se pudo copiar automáticamente. Descarga el .md y copia el texto desde ahí.';
+    }
+    button.blur();
+  });
+
+  document.querySelector('#download-review').addEventListener('click', () => {
+    try {
+      const blob = new Blob([currentDungeonReportMarkdown()], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'cco-dungeon-review.md';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      reviewExportStatus.textContent = 'Reporte descargado localmente; no incluye el JSON del aporte.';
+    } catch (error) {
+      reviewExportStatus.textContent = error.message;
+    }
+  });
+
   input.addEventListener('input', () => {
     charCount.textContent = `${input.value.length.toLocaleString('es-MX')} caracteres`;
-    if (!input.value.trim()) hideResults();
+    if (!input.value.trim()) {
+      hideResults();
+    } else if (lastDungeonReport) {
+      lastDungeonReport = null;
+      reviewExport.hidden = true;
+      reviewExportStatus.textContent = 'El aporte cambió; vuelve a validarlo para generar un reporte actualizado.';
+    }
   });
   validateButton.addEventListener('click', validate);
   catalogButton.addEventListener('click', compareCatalog);

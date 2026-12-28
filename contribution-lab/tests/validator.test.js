@@ -164,6 +164,32 @@ test('rejects unexpected document and empty dungeon', () => {
   assert.throws(() => validator.validateDocument({ rooms: [], bossRooms: [] }), /No hay cuartos/);
 });
 
+test('builds a Markdown review report with findings and similarity hints but no submitted JSON', () => {
+  const room = roomWith();
+  const report = validator.compareAgainstCatalog(
+    { rooms: [room], bossRooms: [] },
+    { rooms: [roomWith()], bossRooms: [] },
+  );
+  const markdown = validator.buildDungeonReviewMarkdown(report, 'comparación con catálogo');
+  assert.match(markdown, /# Reporte de revisión de dungeon/);
+  assert.match(markdown, /Coincidencias exactas con catálogo: 1/);
+  assert.match(markdown, /Cuarto 1 — Revisar/);
+  assert.match(markdown, /Diseños más cercanos/);
+  assert.match(markdown, /ni sustituye la validación de GitHub Actions/);
+  assert.doesNotMatch(markdown, /"tiles"\s*:|"rooms"\s*:/);
+  assert.equal(markdown.includes(JSON.stringify(room.tiles)), false);
+  assert.ok(markdown.endsWith('\n'));
+});
+
+test('escapes line breaks in report metadata and rejects missing report data', () => {
+  const markdown = validator.buildDungeonReviewMarkdown(
+    { total: 0, validCount: 0, invalidCount: 0, results: [] },
+    'modo\n# injected',
+  );
+  assert.match(markdown, /- Modo: modo # injected/);
+  assert.throws(() => validator.buildDungeonReviewMarkdown(null), /reporte de dungeon válido/);
+});
+
 test('accepts a lore note with repository-style filename', () => {
   const report = validator.validateLoreNote('# A note\n\nText.\n', 'a-note.md');
   assert.deepEqual(report.errors, []);
