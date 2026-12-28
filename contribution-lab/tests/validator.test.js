@@ -282,3 +282,38 @@ test('reports empty tips file and non-printable control characters', () => {
   const report = validator.validateTips('tip\u0001text');
   assert.ok(report.errors.some((issue) => /control/.test(issue.message) && issue.line === 1));
 });
+
+test('compares a minimal locale entry and reports reference changes', () => {
+  const base = { greeting: { eng: 'Hello', trans: 'Hello' } };
+  const same = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify({ greeting: { eng: 'Hello', trans: 'Hola' } }));
+  assert.equal(same.checkedPaths, 1);
+  assert.deepEqual(same.issues, []);
+  const changed = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify({ greeting: { eng: 'Hi', trans: 'Hola' } }));
+  assert.equal(changed.issues.length, 1);
+  assert.match(changed.issues[0].message, /campo eng difiere/);
+});
+
+test('reports missing locale keys and invalid JSON', () => {
+  const base = { ui: { title: { eng: 'Title', trans: 'Title' } } };
+  const report = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify({ ui: {} }));
+  assert.equal(report.checkedPaths, 1);
+  assert.equal(report.issues[0].path, '/ui/title');
+  assert.equal(validator.compareLanguageJson('{', '{}').issues[0].type, 'error');
+});
+
+
+test('counts missing nested locale entries in the comparison total', () => {
+  const base = { ui: { title: { eng: 'Title', trans: 'Title' }, subtitle: { eng: 'Subtitle', trans: 'Subtitle' } } };
+  const report = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify({ ui: {} }));
+  assert.equal(report.checkedPaths, 2);
+  assert.equal(report.issues.length, 2);
+});
+
+test('reports blank and non-string entries in translation arrays', () => {
+  const base = { npc: { lines: { eng: ['First', 'Second', 'Third'], trans: ['First', 'Second', 'Third'] } } };
+  const translated = { npc: { lines: { eng: base.npc.lines.eng, trans: ['Hola', '  ', null] } } };
+  const report = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify(translated));
+  assert.equal(report.checkedPaths, 1);
+  assert.ok(report.issues.some((issue) => issue.type === 'warning' && issue.path === '/npc/lines/trans/1'));
+  assert.ok(report.issues.some((issue) => issue.type === 'error' && issue.path === '/npc/lines/trans/2'));
+});

@@ -271,6 +271,7 @@
     return `${lines.join('\n').trim()}\n`;
   }
 
+
   function validateLoreNote(content, filename) {
     const errors = [];
     const warnings = [];
@@ -401,6 +402,75 @@
     };
   }
 
+  function extractPlaceholders(value) {
+    return [...String(value || '').matchAll(/\$\{([^}]+)\}/g)].map((match) => match[1]).sort();
+  }
+
+  function compareLanguageJson(sourceText, translatedText) {
+    let source; let translated;
+    try { source = JSON.parse(String(sourceText || '')); }
+    catch (error) { return { checkedPaths: 0, issues: [{ type: 'error', path: 'English', message: `JSON inválido: ${error.message}` }] }; }
+    try { translated = JSON.parse(String(translatedText || '')); }
+    catch (error) { return { checkedPaths: 0, issues: [{ type: 'error', path: 'Traducción', message: `JSON inválido: ${error.message}` }] }; }
+    if (!source || typeof source !== 'object' || Array.isArray(source) || !translated || typeof translated !== 'object' || Array.isArray(translated))
+      return { checkedPaths: 0, issues: [{ type: 'error', path: '/', message: 'Ambos archivos deben contener un objeto JSON en la raíz.' }] };
+    const issues = []; let checkedPaths = 0;
+    function countEntries(node) {
+      if (!node || typeof node !== 'object' || Array.isArray(node)) return 0;
+      if ('eng' in node || 'trans' in node) return 1;
+      return Object.values(node).reduce((total, child) => total + countEntries(child), 0);
+    }
+    function walk(base, local, path) {
+      if (base && typeof base === 'object' && !Array.isArray(base) && ('eng' in base || 'trans' in base)) {
+        checkedPaths += 1;
+        if (!local || typeof local !== 'object' || Array.isArray(local)) { issues.push({ type: 'error', path, message: 'Falta esta entrada de traducción o su estructura no coincide.' }); return; }
+        if (typeof base.eng === 'string') {
+          if (typeof local.eng !== 'string') issues.push({ type: 'error', path, message: 'Falta el campo eng de referencia.' });
+          else if (local.eng !== base.eng) issues.push({ type: 'error', path, message: 'El campo eng difiere del inglés base; las guías indican editar solo trans.' });
+          if (typeof local.trans !== 'string') issues.push({ type: 'error', path, message: 'El campo trans falta o no es texto.' });
+          else if (!local.trans.trim()) issues.push({ type: 'warning', path, message: 'La traducción está vacía; confirma si es intencional.' });
+          if (JSON.stringify(local.vars || []) !== JSON.stringify(base.vars || [])) issues.push({ type: 'error', path, message: 'El campo vars difiere de la referencia inglesa.' });
+          if (typeof local.trans === 'string') {
+            const expected = extractPlaceholders(base.eng); const actual = extractPlaceholders(local.trans);
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) issues.push({ type: 'warning', path, message: `Revisa placeholders: encontrados ${actual.length ? actual.join(', ') : '(ninguno)'}; esperados ${expected.length ? expected.join(', ') : '(ninguno)'}.` });
+          }
+          return;
+        }
+        if (Array.isArray(base.eng)) {
+          if (!Array.isArray(local.eng)) issues.push({ type: 'error', path, message: 'eng debe conservar el arreglo inglés.' });
+          else if (JSON.stringify(local.eng) !== JSON.stringify(base.eng)) issues.push({ type: 'error', path, message: 'El arreglo eng difiere de la referencia inglesa.' });
+          if (!Array.isArray(local.trans)) issues.push({ type: 'error', path, message: 'trans debe ser un arreglo, como en la estructura inglesa.' });
+          else {
+            if (local.trans.length !== base.eng.length) issues.push({ type: 'warning', path, message: `La cantidad de textos difiere (${base.eng.length} en inglés, ${local.trans.length} en traducción); revisa si es intencional.` });
+            local.trans.forEach((value, index) => {
+              if (typeof value !== 'string') issues.push({ type: 'error', path: `${path}/trans/${index}`, message: 'La traducción debe ser texto.' });
+              else if (!value.trim()) issues.push({ type: 'warning', path: `${path}/trans/${index}`, message: 'La traducción está vacía; confirma si es intencional.' });
+            });
+          }
+          return;
+        }
+        issues.push({ type: 'error', path, message: 'eng debe ser texto o un arreglo.' }); return;
+      }
+      if (!base || typeof base !== 'object' || Array.isArray(base)) return;
+      for (const key of Object.keys(base)) {
+        const childPath = `${path}/${key}`;
+        if (!local || typeof local !== 'object' || Array.isArray(local) || !(key in local)) { checkedPaths += countEntries(base[key]); issues.push({ type: 'error', path: childPath, message: 'Falta esta clave en el JSON traducido.' }); continue; }
+        walk(base[key], local[key], childPath);
+      }
+    }
+    walk(source, translated, '');
+    function findExtra(base, local, path) {
+      if (!base || typeof base !== 'object' || Array.isArray(base) || ('eng' in base || 'trans' in base) || !local || typeof local !== 'object' || Array.isArray(local)) return;
+      for (const key of Object.keys(local)) {
+        if (!(key in base)) issues.push({ type: 'warning', path: `${path}/${key}`, message: 'La clave no existe en el inglés base; confirma que comparas la misma versión.' });
+        else findExtra(base[key], local[key], `${path}/${key}`);
+      }
+    }
+    findExtra(source, translated, '');
+    if (!checkedPaths && !issues.length) issues.push({ type: 'warning', path: '/', message: 'No se encontraron entradas eng/trans para comparar.' });
+    return { checkedPaths, issues };
+  }
+
   function validateTips(content) {
     const text = String(content || '').replace(/\r\n?/g, '\n');
     const lines = text.split('\n');
@@ -438,5 +508,5 @@
     return { tipCount, commentCount, errors, warnings };
   }
 
-  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, compareAgainstCatalog, buildDungeonReviewMarkdown, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure };
+  return { DEFAULT_SIZE, doorCoordinates, isDoor, validateRoom, validateDungeons, normalizeInput, validateDocument, compareAgainstCatalog, buildDungeonReviewMarkdown, validateLoreNote, buildLoreRepositoryPath, renderLorePreview, validateTips, extractTutorialStructure, compareTutorialStructure, compareLanguageJson };
 });

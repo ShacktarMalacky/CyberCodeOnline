@@ -25,6 +25,7 @@
       <button class="tool-tab" id="tab-lore" type="button" aria-selected="false">Notas de lore</button>
       <button class="tool-tab" id="tab-tips" type="button" aria-selected="false">Tips móviles</button>
       <button class="tool-tab" id="tab-translation" type="button" aria-selected="false">Tutoriales</button>
+      <button class="tool-tab" id="tab-localization" type="button" aria-selected="false">JSON de idioma</button>
     </nav>
 
     <section class="workspace" id="dungeon-workspace" aria-label="Validador de cuartos">
@@ -108,6 +109,24 @@
         <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Posibles diferencias</h2></div><span class="result-hint" id="tutorial-hint">Listo para comparar</span></div>
         <div id="tutorial-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>⇄</span></div><strong>La comparación aparecerá aquí</strong><p>Señalamos cambios de encabezados e imágenes; son pistas para revisar, no errores de traducción.</p></div>
         <div id="tutorial-report" class="tips-report" hidden></div>
+      </div>
+    </section>
+
+    <section class="workspace lore-workspace" id="localization-workspace" aria-label="Revisor de JSON de idioma" hidden>
+      <div class="input-panel panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Archivos para comparar</h2></div><span class="local-badge"><span></span> SOLO EN ESTE NAVEGADOR</span></div>
+        <div class="actions lang-quick-load"><button class="button button-secondary" id="load-english-lang" type="button">Cargar inglés del repo</button><label class="filename-label" for="lang-name">Idioma a cargar</label><select id="lang-name"><option value="ar">ar</option><option value="arr">arr</option><option value="cs">cs</option><option value="de">de</option><option value="es">es</option><option value="fr">fr</option><option value="id">id</option><option value="it">it</option><option value="ja">ja</option><option value="ko">ko</option><option value="nl">nl</option><option value="pl">pl</option><option value="pt">pt</option><option value="ro">ro</option><option value="ru">ru</option><option value="sk">sk</option><option value="th">th</option><option value="tl">tl</option><option value="tr">tr</option><option value="uk">uk</option><option value="vi">vi</option><option value="zh-CN">zh-CN</option><option value="zh-TW">zh-TW</option></select><button class="button button-secondary" id="load-translated-lang" type="button">Cargar idioma</button><span id="lang-load-status" class="editor-hint" role="status"></span></div>
+        <div class="translation-pair localization-pair">
+          <div><label class="filename-label" for="lang-source">JSON inglés base</label><label class="button button-secondary upload-button" for="lang-source-file">Abrir en.json<input id="lang-source-file" type="file" accept=".json,application/json"></label><textarea id="lang-source" spellcheck="false" placeholder="Carga o pega contribution/lang/en.json…"></textarea></div>
+          <div><label class="filename-label" for="lang-translation">JSON traducido</label><label class="button button-secondary upload-button" for="lang-translation-file">Abrir traducción<input id="lang-translation-file" type="file" accept=".json,application/json"></label><textarea id="lang-translation" spellcheck="false" placeholder="Carga o pega el JSON del idioma…"></textarea></div>
+        </div>
+        <div class="editor-footer"><span>Revisa claves, campos de referencia, vars y placeholders.</span><span id="lang-count">0 / 0 caracteres</span></div>
+        <div class="actions"><button class="button button-primary" id="compare-languages" type="button"><span>Comparar JSON</span><span aria-hidden="true">→</span></button><button class="button button-secondary" id="download-language-report" type="button" disabled>Descargar informe</button><button class="button button-text" id="clear-languages" type="button">Limpiar</button></div>
+      </div>
+      <div class="result-panel panel" aria-live="polite">
+        <div class="panel-heading result-heading"><div><span class="step">02</span><h2>Diferencias a revisar</h2></div><span class="result-hint" id="lang-hint">Listo para comparar</span></div>
+        <div id="lang-empty" class="empty-state"><div class="empty-art" aria-hidden="true"><span>{ }</span></div><strong>La comparación aparecerá aquí</strong><p>Comparamos con el inglés base. Las traducciones vacías y variables faltantes son avisos; no medimos la calidad del idioma.</p></div>
+        <div id="lang-report" class="tips-report" hidden></div>
       </div>
     </section>
 
