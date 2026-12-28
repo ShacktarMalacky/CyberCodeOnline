@@ -300,3 +300,20 @@ test('reports missing locale keys and invalid JSON', () => {
   assert.equal(report.issues[0].path, '/ui/title');
   assert.equal(validator.compareLanguageJson('{', '{}').issues[0].type, 'error');
 });
+
+
+test('counts missing nested locale entries in the comparison total', () => {
+  const base = { ui: { title: { eng: 'Title', trans: 'Title' }, subtitle: { eng: 'Subtitle', trans: 'Subtitle' } } };
+  const report = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify({ ui: {} }));
+  assert.equal(report.checkedPaths, 2);
+  assert.equal(report.issues.length, 2);
+});
+
+test('reports blank and non-string entries in translation arrays', () => {
+  const base = { npc: { lines: { eng: ['First', 'Second', 'Third'], trans: ['First', 'Second', 'Third'] } } };
+  const translated = { npc: { lines: { eng: base.npc.lines.eng, trans: ['Hola', '  ', null] } } };
+  const report = validator.compareLanguageJson(JSON.stringify(base), JSON.stringify(translated));
+  assert.equal(report.checkedPaths, 1);
+  assert.ok(report.issues.some((issue) => issue.type === 'warning' && issue.path === '/npc/lines/trans/1'));
+  assert.ok(report.issues.some((issue) => issue.type === 'error' && issue.path === '/npc/lines/trans/2'));
+});

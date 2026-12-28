@@ -428,6 +428,16 @@
     langCount.textContent = `${langSource.value.length.toLocaleString('es-MX')} / ${langTranslation.value.length.toLocaleString('es-MX')} caracteres`;
   }
 
+  function invalidateLanguageReport() {
+    if (!lastLanguageReport) return;
+    lastLanguageReport = null;
+    downloadLanguageReport.disabled = true;
+    langReport.replaceChildren();
+    langReport.hidden = true;
+    langEmpty.hidden = false;
+    langHint.textContent = 'Contenido modificado; vuelve a comparar';
+  }
+
   async function loadLanguageFromRepo(language, target, label) {
     const status = document.querySelector('#lang-load-status');
     status.textContent = `Cargando ${label} desde el repo…`;
@@ -469,8 +479,8 @@
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   for (const [input, fileInput] of [[langSource,document.querySelector('#lang-source-file')],[langTranslation,document.querySelector('#lang-translation-file')]]) {
-    input.addEventListener('input',updateLangCount);
-    fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;try{input.value=await file.text();updateLangCount();}catch{langHint.textContent='No se pudo leer el archivo';}finally{fileInput.value='';}});
+    input.addEventListener('input', () => { updateLangCount(); invalidateLanguageReport(); });
+    fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;try{input.value=await file.text();updateLangCount();invalidateLanguageReport();}catch{langHint.textContent='No se pudo leer el archivo';}finally{fileInput.value='';}});
     input.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')renderLanguageComparison();});
   }
 
