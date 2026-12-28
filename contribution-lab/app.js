@@ -119,6 +119,22 @@
         }
         card.appendChild(list);
       }
+      if (Array.isArray(result.catalogSimilar) && result.catalogSimilar.length) {
+        const details = document.createElement('details');
+        details.className = 'similarity-panel';
+        const summaryLine = document.createElement('summary');
+        summaryLine.textContent = 'Diseños más parecidos del catálogo (referencia)';
+        details.appendChild(summaryLine);
+        const list = document.createElement('ul');
+        for (const match of result.catalogSimilar) {
+          const item = document.createElement('li');
+          const groupName = result.group === 'rooms' ? 'Cuarto' : 'Cuarto de jefe';
+          item.textContent = `${groupName} ${match.index + 1}: ${match.similarityPercent}% parecido · ${match.differentTiles} tiles diferentes`;
+          list.appendChild(item);
+        }
+        details.appendChild(list);
+        card.appendChild(details);
+      }
       roomResults.appendChild(card);
     }
   }

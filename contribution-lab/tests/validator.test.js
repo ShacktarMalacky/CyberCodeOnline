@@ -99,6 +99,36 @@ test('detects the bundled sample rooms when comparing with the same repository d
   assert.deepEqual(report.results.map((result) => result.catalogDuplicateOf.index), [0, 1, 2, 0]);
 });
 
+test('ranks closest layouts with exact tile distance as a non-blocking hint', () => {
+  const closest = roomWith();
+  closest.tiles[7 * 15 + 7] = '#';
+  const farther = roomWith();
+  farther.tiles[7 * 15 + 7] = '#';
+  farther.tiles[7 * 15 + 6] = '#';
+  farther.tiles[7 * 15 + 8] = '#';
+  const report = validator.compareAgainstCatalog(
+    { rooms: [closest], bossRooms: [] },
+    { rooms: [farther, roomWith()], bossRooms: [] },
+  );
+  assert.equal(report.catalogDuplicateCount, 0);
+  assert.equal(report.results[0].valid, true);
+  assert.equal(report.results[0].catalogSimilar[0].index, 1);
+  assert.equal(report.results[0].catalogSimilar[0].differentTiles, 1);
+  assert.equal(report.results[0].catalogSimilar[0].similarityPercent, 99.6);
+  assert.equal(report.results[0].catalogSimilar.length, 2);
+});
+
+test('keeps catalog similarity matches within their own group', () => {
+  const room = roomWith();
+  const boss = roomWith([[7, 7]]);
+  boss.tiles[7 * 15 + 7] = '#';
+  const report = validator.compareAgainstCatalog(
+    { rooms: [room], bossRooms: [] },
+    { rooms: [], bossRooms: [boss] },
+  );
+  assert.equal(report.results[0].catalogSimilar.length, 0);
+});
+
 test('finds matches against the repository catalog within the same room group', () => {
   const submittedRoom = roomWith();
   const catalogRoom = roomWith();
