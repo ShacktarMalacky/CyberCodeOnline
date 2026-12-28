@@ -173,9 +173,11 @@
   const dungeonTab = document.querySelector('#tab-dungeons');
   const loreTab = document.querySelector('#tab-lore');
   const tipsTab = document.querySelector('#tab-tips');
+  const translationTab = document.querySelector('#tab-translation');
   const dungeonWorkspace = document.querySelector('#dungeon-workspace');
   const loreWorkspace = document.querySelector('#lore-workspace');
   const tipsWorkspace = document.querySelector('#tips-workspace');
+  const translationWorkspace = document.querySelector('#translation-workspace');
   const loreInput = document.querySelector('#lore-input');
   const loreDestination = document.querySelector('#lore-destination');
   const loreFilename = document.querySelector('#lore-filename');
@@ -189,13 +191,15 @@
   function selectTool(tool) {
     const isLore = tool === 'lore';
     const isTips = tool === 'tips';
-    for (const [tab, active] of [[dungeonTab, !isLore && !isTips], [loreTab, isLore], [tipsTab, isTips]]) {
+    const isTranslation = tool === 'translation';
+    for (const [tab, active] of [[dungeonTab, !isLore && !isTips && !isTranslation], [loreTab, isLore], [tipsTab, isTips], [translationTab, isTranslation]]) {
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', String(active));
     }
-    dungeonWorkspace.hidden = isLore || isTips;
+    dungeonWorkspace.hidden = isLore || isTips || isTranslation;
     loreWorkspace.hidden = !isLore;
     tipsWorkspace.hidden = !isTips;
+    translationWorkspace.hidden = !isTranslation;
   }
 
   function renderLore() {
@@ -221,6 +225,7 @@
   dungeonTab.addEventListener('click', () => selectTool('dungeons'));
   loreTab.addEventListener('click', () => selectTool('lore'));
   tipsTab.addEventListener('click', () => selectTool('tips'));
+  translationTab.addEventListener('click', () => selectTool('translation'));
   document.querySelector('#check-lore').addEventListener('click', renderLore);
   document.querySelector('#download-lore').addEventListener('click', () => {
     const report = CCOLabValidator.validateLoreNote(loreInput.value, loreFilename.value);
@@ -355,4 +360,63 @@
   tipsInput.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderTips();
   });
+
+  const tutorialSource = document.querySelector('#tutorial-source');
+  const tutorialTranslation = document.querySelector('#tutorial-translation');
+  const tutorialCount = document.querySelector('#tutorial-count');
+  const tutorialHint = document.querySelector('#tutorial-hint');
+  const tutorialEmpty = document.querySelector('#tutorial-empty');
+  const tutorialReport = document.querySelector('#tutorial-report');
+
+  function updateTutorialCount() {
+    tutorialCount.textContent = `${tutorialSource.value.length.toLocaleString('es-MX')} / ${tutorialTranslation.value.length.toLocaleString('es-MX')} caracteres`;
+  }
+
+  function renderTutorialComparison() {
+    const report = CCOLabValidator.compareTutorialStructure(tutorialSource.value, tutorialTranslation.value);
+    tutorialEmpty.hidden = true;
+    tutorialReport.hidden = false;
+    tutorialReport.replaceChildren();
+    tutorialHint.textContent = `${report.summaryCount} diferencias estructurales posibles`;
+    const intro = document.createElement('p');
+    intro.className = 'lore-check lore-check-ok';
+    intro.textContent = `Encabezados: ${report.headings.sourceCount} en inglés y ${report.headings.translationCount} en la traducción. Imágenes: ${report.images.sourceCount} y ${report.images.translationCount}. Revisa las diferencias; los idiomas pueden estructurarse distinto.`;
+    tutorialReport.appendChild(intro);
+    for (const item of report.issues) {
+      const line = document.createElement('p');
+      line.className = 'lore-check lore-check-warning';
+      line.textContent = item.message;
+      tutorialReport.appendChild(line);
+    }
+    if (!report.issues.length) {
+      const line = document.createElement('p');
+      line.className = 'lore-check lore-check-ok';
+      line.textContent = 'No se detectaron diferencias estructurales básicas.';
+      tutorialReport.appendChild(line);
+    }
+  }
+
+  document.querySelector('#compare-tutorials').addEventListener('click', renderTutorialComparison);
+  document.querySelector('#clear-tutorials').addEventListener('click', () => {
+    tutorialSource.value = '';
+    tutorialTranslation.value = '';
+    updateTutorialCount();
+    tutorialReport.replaceChildren();
+    tutorialReport.hidden = true;
+    tutorialEmpty.hidden = false;
+    tutorialHint.textContent = 'Listo para comparar';
+  });
+  for (const [input, fileInput] of [[tutorialSource, document.querySelector('#tutorial-source-file')], [tutorialTranslation, document.querySelector('#tutorial-translation-file')]]) {
+    input.addEventListener('input', updateTutorialCount);
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try { input.value = await file.text(); updateTutorialCount(); }
+      catch { tutorialHint.textContent = 'No se pudo leer el archivo'; }
+      finally { fileInput.value = ''; }
+    });
+    input.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') renderTutorialComparison();
+    });
+  }
 })();
